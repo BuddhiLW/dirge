@@ -72,7 +72,17 @@ static CURRENT: OnceLock<Arc<Catalog>> = OnceLock::new();
 
 /// The process-wide catalog, loaded on first use.
 pub fn current() -> Arc<Catalog> {
-    CURRENT.get_or_init(|| Arc::new(load_default())).clone()
+    current_ref().clone()
+}
+
+/// The process-wide catalog as a `'static` borrow, for call sites that hand
+/// out `&'static str` (e.g. `default_model_for`). Loaded once, never replaced.
+pub fn current_static() -> &'static Catalog {
+    current_ref().as_ref()
+}
+
+fn current_ref() -> &'static Arc<Catalog> {
+    CURRENT.get_or_init(|| Arc::new(load_default()))
 }
 
 /// Build a catalog from one JSON document (tests only).

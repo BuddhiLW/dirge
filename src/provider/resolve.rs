@@ -30,30 +30,29 @@ pub enum ProviderKind {
     Custom,
 }
 
+/// Last-resort default when the catalog names none at all (an empty or
+/// broken catalog). The embedded catalog always carries a
+/// `fallback_default_model`, so this is reached only if that is removed.
+const LAST_RESORT_DEFAULT_MODEL: &str = "deepseek/deepseek-v4-flash";
+
 pub fn default_model_for(provider_name: &str) -> &'static str {
-    // Per-provider sensible defaults. Without per-provider defaults
-    // an unspecified `--model` against OpenAI/Anthropic/Gemini/Ollama
-    // would pass `deepseek/deepseek-v4-flash` and the API would reject
-    // with a confusing 404. Each provider gets a current-as-of-2026
-    // first-class model id; OpenRouter keeps the multi-vendor prefix
-    // form since that's what its API expects.
-    match parse_provider(provider_name) {
-        Some(ProviderKind::OpenAI) => "gpt-6",
-        Some(ProviderKind::Anthropic) => "claude-opus-5-5",
-        Some(ProviderKind::Gemini) => "gemini-2.0-flash",
-        Some(ProviderKind::DeepSeek) => "deepseek-v4-pro",
-        Some(ProviderKind::Glm) => "glm-5.2",
-        Some(ProviderKind::Cerebras) => "gemma-4-31b",
-        Some(ProviderKind::OpenCode) => "deepseek-v4-flash",
-        Some(ProviderKind::Kimi) => "k3",
-        Some(ProviderKind::Ollama) => "llama3",
-        Some(ProviderKind::Requesty) => "openai/gpt-4o-mini",
-        Some(ProviderKind::Opper) => "claude-sonnet-4-6",
-        Some(ProviderKind::CheaperInference) => "gpt-5.4-mini",
-        // OpenRouter + Custom + unknown — keep the historical default
-        // since OpenRouter wants the `vendor/model` form.
-        _ => "deepseek/deepseek-v4-flash",
-    }
+    // Per-provider defaults are catalog DATA (`src/catalog/data/catalog.json`
+    // or a user overlay): a model refresh is never a Rust change. Without
+    // per-provider defaults an unspecified `--model` against
+    // OpenAI/Anthropic/Gemini/Ollama would pass the OpenRouter `vendor/model`
+    // default and the API would reject it with a confusing 404.
+    default_model_in(crate::catalog::current_static(), provider_name)
+}
+
+/// Pure core of [`default_model_for`]: the preset's default (aliases
+/// honoured), else the catalog's fallback / `custom` default.
+fn default_model_in<'a>(catalog: &'a crate::catalog::Catalog, provider_name: &str) -> &'a str {
+    catalog
+        .default_model(provider_name)
+        .or_else(|| catalog.fallback_default_model())
+        .or_else(|| catalog.default_model("custom"))
+        .or_else(|| catalog.default_model("openrouter"))
+        .unwrap_or(LAST_RESORT_DEFAULT_MODEL)
 }
 
 /// dirge-j3jd: default model for a provider ALIAS backed by a config/plugin

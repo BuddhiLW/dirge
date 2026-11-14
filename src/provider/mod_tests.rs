@@ -1435,7 +1435,7 @@ fn default_model_for_entry_resolves_alias_provider_type() {
         base_url: Some("https://proxy.internal/v1".to_string()),
         ..Default::default()
     };
-    assert_eq!(default_model_for_entry("my-openai", &entry), "gpt-6");
+    assert_eq!(default_model_for_entry("my-openai", &entry), "gpt-6.1-sol");
 
     let anthropic = ProviderEntry {
         provider_type: Some("anthropic".to_string()),
@@ -1460,7 +1460,10 @@ fn default_model_for_alias_uses_map_then_builtin_fallback() {
         },
     )]);
     // Custom alias → resolved via entry → OpenAI default.
-    assert_eq!(default_model_for_alias("my-openai", &providers), "gpt-6");
+    assert_eq!(
+        default_model_for_alias("my-openai", &providers),
+        "gpt-6.1-sol"
+    );
     // Undeclared name that IS a built-in → direct resolution.
     assert_eq!(
         default_model_for_alias("anthropic", &providers),
