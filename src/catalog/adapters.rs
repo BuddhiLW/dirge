@@ -278,4 +278,59 @@ mod tests {
         let err = parse_doc(r#"{"schema_version": 99}"#, "t").unwrap_err();
         assert!(matches!(err, CatalogError::UnsupportedSchema { .. }));
     }
+
+    // ── integration-level tests ──
+
+    #[test]
+    fn atomic_write_and_reread() {
+        use crate::catalog::source::CatalogSource;
+        let dir = std::env::temp_dir().join(format!(
+            "dirge-catalog-overlay-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id(),
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("catalog.json");
+
+        let doc = CatalogDoc {
+            schema_version: 1,
+            providers: [(
+                "test".into(),
+                crate::catalog::model::ProviderPreset {
+                    provider_type: Some("openai".into()),
+                    default_model: Some("m".into()),
+                    ..Default::default()
+                },
+            )]
+            .into(),
+            ..Default::default()
+        };
+
+        let src = FileSource::new(&path);
+        src.write_overlay(&doc).unwrap();
+
+        let loaded = src.load().unwrap().unwrap();
+        assert_eq!(loaded.providers.len(), 1);
+        assert_eq!(loaded.providers["test"].default_model.as_deref(), Some("m"));
+
+        let _ = std::fs::remove_file(&path);
+        let _ = std::fs::remove_dir(&dir);
+    }
+
+    #[test]
+    fn parse_venice_fixture_json() {
+        let json = include_str!("../../tests/fixtures/catalog/venice-models.json");
+        let parsed: serde_json::Value =
+            serde_json::from_str(json).expect("venice fixture parses");
+        let data = parsed["data"].as_array().expect("data is array");
+        assert_eq!(data.len(), 5);
+        let first = &data[0];
+        assert_eq!(first["id"].as_str().unwrap(), "kimi-k3-1-pro");
+        assert_eq!(first["type"].as_str().unwrap(), "text");
+        assert_eq!(first["offline"].as_bool().unwrap(), false);
+        let spec = &first["model_spec"];
+        assert_eq!(spec["availableContextTokens"].as_u64().unwrap(), 1_000_000);
+        assert_eq!(spec["maxCompletionTokens"].as_u64().unwrap(), 131072);
+        assert!(spec["capabilities"]["supportsFunctionCalling"].as_bool().unwrap());
+    }
 }

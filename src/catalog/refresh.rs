@@ -203,4 +203,123 @@ mod tests {
         assert_eq!(v.base_url.as_deref(), Some("https://api.venice.ai/api/v1"));
         assert_eq!(v.catalog_scoped, Some(true));
     }
+
+    // ── integration-level mapping tests ──
+
+    fn venice_fixture_models() -> Vec<RemoteModel> {
+        vec![
+            RemoteModel {
+                id: "kimi-k3-1-pro".into(), context_tokens: Some(1_000_000),
+                max_completion_tokens: Some(131072),
+                supports_function_calling: Some(true),
+                supports_reasoning: Some(true), offline: false,
+            },
+            RemoteModel {
+                id: "qwen-3-8-flash".into(), context_tokens: Some(1_000_000),
+                max_completion_tokens: Some(131072),
+                supports_function_calling: Some(true),
+                supports_reasoning: Some(true), offline: false,
+            },
+            RemoteModel {
+                id: "claude-opus-5-5".into(), context_tokens: Some(1_000_000),
+                max_completion_tokens: Some(128000),
+                supports_function_calling: Some(true),
+                supports_reasoning: Some(true), offline: false,
+            },
+            RemoteModel {
+                id: "vision-only-model".into(), context_tokens: Some(128000),
+                max_completion_tokens: Some(8192),
+                supports_function_calling: Some(false),
+                supports_reasoning: Some(false), offline: false,
+            },
+            RemoteModel {
+                id: "offline-model".into(), context_tokens: Some(100000),
+                max_completion_tokens: Some(4096),
+                supports_function_calling: Some(true),
+                supports_reasoning: Some(true), offline: true,
+            },
+        ]
+    }
+
+    fn openrouter_fixture_models() -> Vec<RemoteModel> {
+        vec![
+            RemoteModel {
+                id: "openai/gpt-6.1-sol".into(), context_tokens: Some(1_050_000),
+                max_completion_tokens: Some(128000),
+                supports_function_calling: Some(true),
+                supports_reasoning: Some(true), offline: false,
+            },
+            RemoteModel {
+                id: "deepseek/deepseek-v4-flash".into(), context_tokens: Some(1_048_576),
+                max_completion_tokens: Some(262144),
+                supports_function_calling: Some(true),
+                supports_reasoning: Some(true), offline: false,
+            },
+            RemoteModel {
+                id: "openai/gpt-4o-mini".into(), context_tokens: Some(128000),
+                max_completion_tokens: Some(16384),
+                supports_function_calling: Some(false),
+                supports_reasoning: Some(false), offline: false,
+            },
+        ]
+    }
+
+    #[test]
+    fn venice_models_filters_tool_capable() {
+        let models = venice_fixture_models();
+        let policy = ListingPolicy { tool_capable_only: true, ..Default::default() };
+        let out = models_from_listing(&models, &policy);
+        assert_eq!(out.len(), 3);
+        assert!(out.contains_key("kimi-k3-1-pro"));
+        assert!(out.contains_key("qwen-3-8-flash"));
+        assert!(out.contains_key("claude-opus-5-5"));
+    }
+
+    #[test]
+    fn venice_models_keeps_all_when_no_filter() {
+        let models = venice_fixture_models();
+        let out = models_from_listing(&models, &ListingPolicy::default());
+        assert_eq!(out.len(), 4); // offline excluded, vision included
+    }
+
+    #[test]
+    fn openrouter_models_filters_tool_capable() {
+        let models = openrouter_fixture_models();
+        let policy = ListingPolicy { tool_capable_only: true, ..Default::default() };
+        let out = models_from_listing(&models, &policy);
+        assert_eq!(out.len(), 2);
+        assert!(out.contains_key("openai/gpt-6.1-sol"));
+        assert!(out.contains_key("deepseek/deepseek-v4-flash"));
+    }
+
+    #[test]
+    fn overlay_keeps_other_providers() {
+        let base = CatalogDoc {
+            schema_version: 1,
+            providers: [
+                ("venice".into(), crate::catalog::model::ProviderPreset {
+                    provider_type: Some("openai".into()),
+                    base_url: Some("https://api.venice.ai/api/v1".into()),
+                    catalog_scoped: Some(true), ..Default::default()
+                }),
+                ("openai".into(), crate::catalog::model::ProviderPreset {
+                    provider_type: Some("openai".into()),
+                    default_model: Some("gpt-6.1-sol".into()),
+                    ..Default::default()
+                }),
+            ].into(),
+            ..Default::default()
+        };
+        let models = [("new-model".into(), ModelSpec {
+            context: Some(200000), ..Default::default()
+        })].into();
+        let out = overlay_with_models(base, "venice", models);
+        assert!(out.providers.contains_key("openai"));
+        assert_eq!(out.providers["openai"].default_model.as_deref(), Some("gpt-6.1-sol"));
+        let venice = &out.providers["venice"];
+        assert_eq!(venice.base_url.as_deref(), Some("https://api.venice.ai/api/v1"));
+        assert_eq!(venice.catalog_scoped, Some(true));
+        assert_eq!(out.models.len(), 1);
+        assert!(out.models.contains_key("new-model"));
+    }
 }

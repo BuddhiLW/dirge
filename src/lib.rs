@@ -14,7 +14,6 @@
 // The inlined llmtrim engine is self-contained and wasm-verified (see its
 // module docs). It is the first slice of the wasm-able core; provider and
 // agent-loop modules follow as they shed their native dependencies.
-pub mod catalog;
 pub mod llmtrim;
 
 // Minimal, swappable agent loop + tool seam (see its module docs). Pure Rust,
