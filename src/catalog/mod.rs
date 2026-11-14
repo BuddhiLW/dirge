@@ -20,6 +20,6 @@ pub mod source;
 
 pub use adapters::{EmbeddedSource, FileSource};
 pub use model::{CatalogDoc, FamilyRule, ModelId, ModelSpec, ProviderName, ProviderPreset};
-pub use query::{overlay, Catalog};
+pub use query::{Catalog, overlay};
 pub use registry::{current, default_sources, load_layered};
 pub use source::{CatalogError, CatalogSource};

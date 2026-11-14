@@ -6,7 +6,7 @@ use std::sync::{Arc, OnceLock};
 
 use super::adapters::{EmbeddedSource, FileSource};
 use super::model::CatalogDoc;
-use super::query::{overlay, Catalog};
+use super::query::{Catalog, overlay};
 use super::source::CatalogSource;
 
 /// Env var naming an extra overlay file, applied last.

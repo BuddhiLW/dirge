@@ -60,7 +60,7 @@ impl CatalogSource for FileSource {
                 return Err(CatalogError::Io {
                     path: self.path.clone(),
                     source,
-                })
+                });
             }
         };
         parse_doc(&text, &self.path.display().to_string()).map(Some)
@@ -84,7 +84,10 @@ mod tests {
             let m = preset.default_model.as_deref().unwrap_or("");
             assert!(!m.is_empty(), "preset {name} has no default_model");
             assert!(
-                preset.provider_type.as_deref().is_some_and(|t| !t.is_empty()),
+                preset
+                    .provider_type
+                    .as_deref()
+                    .is_some_and(|t| !t.is_empty()),
                 "preset {name} has no provider_type"
             );
         }
