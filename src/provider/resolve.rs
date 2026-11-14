@@ -421,12 +421,7 @@ pub fn resolve_provider_info(
     name: &str,
     providers: &HashMap<String, ProviderEntry>,
 ) -> Option<ProviderInfo> {
-    // Config-declared providers win on name collision — user intent
-    // always trumps plugin defaults.
-    // #2 fix: lowercase-fallback lookup so `--provider My-VLLM` finds
-    // a `providers["my-vllm"]` config entry. parse_provider
-    // (for built-ins) is already case-insensitive; matching the same
-    // convention here removes a silent miss.
+    // Config wins over plugins and presets; aliases are case-insensitive.
     let lower = name.to_ascii_lowercase();
     if let Some(entry) = providers.get(name).or_else(|| providers.get(&lower)) {
         let ptype = Config::provider_type_of(name, entry);
@@ -471,14 +466,16 @@ pub fn resolve_provider_info(
             }
             None => None,
         };
-        return Some(ProviderInfo {
+        let mut info = ProviderInfo {
             kind,
             base_url: entry.base_url.clone(),
             api_key_env: entry.api_key_env.clone(),
             auth: entry.auth,
             api_key_literal,
             openai_responses: is_openai_responses_type(&ptype),
-        });
+        };
+        super::preset::fill_from_preset(&ptype, &mut info);
+        return Some(info);
     }
     // Then plugin-registered providers from `harness/register-provider`.
     // Installed once at startup after plugin load; never mutated again
@@ -526,6 +523,9 @@ pub fn resolve_provider_info(
             api_key_literal,
             openai_responses: is_openai_responses_type(&ptype),
         });
+    }
+    if let Some(info) = super::preset::preset_provider_info(name) {
+        return Some(info);
     }
     let kind = parse_provider(name)?;
     Some(ProviderInfo {
