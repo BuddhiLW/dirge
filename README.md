@@ -269,6 +269,10 @@ dirge --provider opper     # defaults to claude-sonnet-4-6
 export CHEAPER_INFERENCE_API_KEY="..."
 dirge --provider cheaperinference  # defaults to gpt-5.4-mini
 
+# Venice.ai serves many model families behind one OpenAI-compatible endpoint
+export VENICE_API_KEY="..."
+dirge --provider venice    # defaults to kimi-k3-1-pro; see docs/models.md
+
 # Verbose mode — debug-level dirge logs + warn-level plugin hook errors
 dirge --verbose
 ```
@@ -375,9 +379,15 @@ thereafter.)
 ## Supported providers
 
 OpenRouter (default), OpenAI, Anthropic, Gemini, DeepSeek, GLM (ZhipuAI),
-Cerebras, OpenCode, Requesty, Opper, Cheaper Inference, Ollama, and any custom OpenAI-compatible endpoint —
+Cerebras, OpenCode, Kimi Code (Moonshot), Requesty, Opper, Cheaper Inference,
+Venice.ai, Ollama, and any custom OpenAI-compatible endpoint,
 including GitHub Copilot, which needs no dedicated provider type (see
 [docs/config.md](docs/config.md#github-copilot) for the recipe).
+
+Provider presets, default models, and model facts live in a data-driven
+[model catalog](docs/models.md). You can add a new OpenAI-compatible host or
+bump a default with a JSON overlay (`~/.config/dirge/catalog.json` or
+`$DIRGE_CATALOG`) instead of a new dirge release.
 
 Providers are declared once in `$XDG_CONFIG_HOME/dirge/config.json` and
 referenced by alias from role-assignment keys (`provider`, `review_provider`,
@@ -493,6 +503,7 @@ as `auto_start`.
 | Document | Topic |
 |---|---|
 | [docs/config.md](docs/config.md) | Config file location, keys, provider aliases, permission rules, MCP servers |
+| [docs/models.md](docs/models.md) | Model catalog: provider presets, default models, overlays, adding a host such as Venice.ai, refreshing model lists |
 | [docs/features.md](docs/features.md) | Full feature catalog, robust agent loop, performance |
 | [docs/permissions.md](docs/permissions.md) | Authorization engine, security modes, `/why` |
 | [docs/prompts.md](docs/prompts.md) | Prompts system, per-prompt tool restrictions, context files |

@@ -398,6 +398,12 @@ Each `providers` entry accepts:
 The aliases on the left of the map become the values you write in
 role-assignment keys.
 
+Built-in provider names, their default models, and per-model facts such as
+context windows come from the data-driven **model catalog**. A `providers`
+entry here always wins over a catalog preset of the same name. To add an
+OpenAI-compatible host such as Venice.ai, bump a default, or refresh a host's
+model list without changing dirge, see [models.md](models.md).
+
 ### OpenAI Chat Completions vs Responses API
 
 `provider_type: "openai"` sends requests to the Chat Completions endpoint
