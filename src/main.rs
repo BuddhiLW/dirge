@@ -5,6 +5,7 @@ mod auth;
 mod catalog;
 mod child_guard;
 mod cli;
+mod cli_models;
 mod compression;
 mod config;
 mod context;
@@ -288,7 +289,7 @@ fn command_is_config_free(command: &cli::Command) -> bool {
     // Both auth flows (OpenAI device-code and Anthropic loopback OAuth) only
     // need the auth module and a local credential store, never the runtime
     // config — so they dispatch before config loading.
-    matches!(command, cli::Command::Auth { .. })
+    matches!(command, cli::Command::Auth { .. } | cli::Command::Models { .. })
 }
 
 /// Construct the `LspManager` (if LSP is enabled). Built standalone —
@@ -564,6 +565,7 @@ async fn main() -> anyhow::Result<()> {
 
     // Auth commands must work even when the user's runtime config is legacy or
     // invalid; they only need the auth module and local credential store.
+    // Models also needs no config: the catalog is embedded data plus file overlays.
     if let Some(ref command) = cli.command
         && command_is_config_free(command)
     {
@@ -571,6 +573,9 @@ async fn main() -> anyhow::Result<()> {
             cli::Command::Auth { action } => {
                 auth::command::run_auth_action(action).await?;
                 return Ok(());
+            }
+            cli::Command::Models { action } => {
+                return crate::cli_models::run_from_main(action);
             }
             cli::Command::Sandbox { .. } => {}
             #[cfg(feature = "mcp-server")]
@@ -757,6 +762,8 @@ async fn main() -> anyhow::Result<()> {
                 handle_vigil_command(action, &cfg)?;
                 return Ok(());
             }
+            // Models was already dispatched pre-config (command_is_config_free).
+            cli::Command::Models { .. } => unreachable!("models handled before config load"),
         }
     }
 

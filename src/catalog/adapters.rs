@@ -1,8 +1,9 @@
 //! Boundary adapters for the [`CatalogSource`] port (layer 4). All catalog IO
-//! lives here.
+//! lives here, plus the [`ModelListing`] adapter and atomic overlay writes.
 
 use std::path::PathBuf;
 
+use super::listing::{ModelListing, RemoteModel};
 use super::model::{CatalogDoc, SCHEMA_VERSION};
 use super::source::{CatalogError, CatalogSource};
 
@@ -68,6 +69,164 @@ impl CatalogSource for FileSource {
 
     fn describe(&self) -> String {
         self.path.display().to_string()
+    }
+}
+
+impl FileSource {
+    /// Write `doc` as JSON to `self.path` atomically (tmp file + rename)
+    /// via [`crate::fs_atomic::atomic_write_sync`].
+    pub fn write_overlay(&self, doc: &CatalogDoc) -> Result<(), std::io::Error> {
+        let json = serde_json::to_string_pretty(doc).map_err(|e| {
+            std::io::Error::new(std::io::ErrorKind::Other, e)
+        })?;
+        crate::fs_atomic::atomic_write_sync(&self.path, json.as_bytes())
+    }
+}
+
+/// An adapter that fetches a provider's model list via its
+/// `GET {base_url}{models_endpoint}` endpoint.
+///
+/// The request carries `Authorization: Bearer <key>` where the key comes
+/// from the environment variable named by the preset's `api_key_env`.
+/// The response must be a JSON object whose `"data"` array contains
+/// OpenAI-style model entries with Venice/OpenRouter extensions.
+#[derive(Debug, Clone, Default)]
+pub struct OpenAiModelsSource;
+
+impl ModelListing for OpenAiModelsSource {
+    fn list(
+        &self,
+        preset: &super::model::ProviderPreset,
+    ) -> Result<Vec<RemoteModel>, CatalogError> {
+        let base = preset
+            .base_url
+            .as_deref()
+            .unwrap_or("https://api.openai.com/v1");
+        let endpoint = preset.models_endpoint.as_deref().unwrap_or("/models");
+        let url = format!("{base}{endpoint}");
+
+        let key = preset
+            .api_key_env
+            .as_deref()
+            .and_then(|env| std::env::var(env).ok())
+            .ok_or_else(|| CatalogError::Io {
+                path: PathBuf::from(&url),
+                source: std::io::Error::new(
+                    std::io::ErrorKind::NotFound,
+                    format!(
+                        "environment variable {} not set",
+                        preset.api_key_env.as_deref().unwrap_or("(none)")
+                    ),
+                ),
+            })?;
+
+        // Blocking so the CLI's synchronous dispatch can call it directly.
+        let client = reqwest::blocking::Client::builder()
+            .timeout(std::time::Duration::from_secs(30))
+            .build()
+            .map_err(|e| CatalogError::Io {
+                path: PathBuf::from(&url),
+                source: std::io::Error::new(std::io::ErrorKind::Other, e),
+            })?;
+
+        let resp = client
+            .get(&url)
+            .header("Authorization", format!("Bearer {key}"))
+            .send()
+            .map_err(|e| CatalogError::Io {
+                path: PathBuf::from(&url),
+                source: std::io::Error::new(std::io::ErrorKind::Other, e),
+            })?;
+
+        let body: serde_json::Value = resp.json().map_err(|e| CatalogError::Io {
+            path: PathBuf::from(&url),
+            source: std::io::Error::new(std::io::ErrorKind::Other, e),
+        })?;
+
+        let data = body.get("data").and_then(|v| v.as_array()).ok_or_else(|| {
+            CatalogError::Io {
+                path: PathBuf::from(&url),
+                source: std::io::Error::new(
+                    std::io::ErrorKind::InvalidData,
+                    "missing or non-array 'data' field",
+                ),
+            }
+        })?;
+
+        let mut models = Vec::with_capacity(data.len());
+        for entry in data {
+            let id = entry
+                .get("id")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
+            if id.is_empty() {
+                continue;
+            }
+
+            let is_text = entry
+                .get("type")
+                .and_then(|v| v.as_str())
+                .map_or(true, |t| t == "text");
+
+            if !is_text {
+                continue;
+            }
+
+            let offline = entry.get("offline").and_then(|v| v.as_bool()).unwrap_or(false);
+
+            // Venice nests extra facts under `model_spec`.
+            let spec = entry.get("model_spec");
+
+            let context_tokens = spec
+                .and_then(|s| s.get("availableContextTokens"))
+                .and_then(|v| v.as_u64())
+                .or_else(|| entry.get("context_length").and_then(|v| v.as_u64()));
+
+            let max_completion_tokens = spec
+                .and_then(|s| s.get("maxCompletionTokens"))
+                .and_then(|v| v.as_u64())
+                .or_else(|| {
+                    entry
+                        .get("top_provider")
+                        .and_then(|tp| tp.get("max_completion_tokens"))
+                        .and_then(|v| v.as_u64())
+                });
+
+            let caps = spec.and_then(|s| s.get("capabilities"));
+
+            let supports_function_calling = caps
+                .and_then(|c| c.get("supportsFunctionCalling"))
+                .and_then(|v| v.as_bool())
+                .or_else(|| {
+                    // OpenRouter: `supported_parameters` contains "tools".
+                    entry
+                        .get("supported_parameters")
+                        .and_then(|v| v.as_array())
+                        .map(|arr| arr.iter().any(|p| p.as_str() == Some("tools")))
+                });
+
+            let supports_reasoning = caps
+                .and_then(|c| c.get("supportsReasoning"))
+                .and_then(|v| v.as_bool())
+                .or_else(|| {
+                    entry
+                        .get("supported_parameters")
+                        .and_then(|v| v.as_array())
+                        .map(|arr| arr.iter().any(|p| p.as_str() == Some("reasoning")))
+                });
+
+            models.push(RemoteModel {
+                id,
+                context_tokens,
+                max_completion_tokens,
+                supports_function_calling,
+                supports_reasoning,
+                offline,
+            });
+        }
+
+        Ok(models)
     }
 }
 
