@@ -23,7 +23,9 @@ fn is_catalog_scoped_in(
         || providers
             .get(active)
             .or_else(|| providers.get(&active.to_ascii_lowercase()))
-            .is_some_and(|entry| catalog.is_catalog_scoped(&Config::provider_type_of(active, entry)))
+            .is_some_and(|entry| {
+                catalog.is_catalog_scoped(&Config::provider_type_of(active, entry))
+            })
 }
 
 pub(super) fn preset_provider_info(name: &str) -> Option<ProviderInfo> {
@@ -172,7 +174,11 @@ mod tests {
         assert!(is_catalog_scoped_in(&catalog, &providers, "GATEWAY"));
         assert!(is_catalog_scoped_in(&catalog, &providers, "WORK"));
         assert!(!is_catalog_scoped_in(&catalog, &providers, "unknown"));
-        assert!(!is_catalog_scoped_in(&Catalog::default(), &providers, "work"));
+        assert!(!is_catalog_scoped_in(
+            &Catalog::default(),
+            &providers,
+            "work"
+        ));
     }
 
     #[test]
@@ -219,7 +225,12 @@ mod tests {
         assert!(preset_provider_info_in(&catalog, "missing").is_none());
         assert!(preset_provider_info_in(&catalog, "gateway").is_none());
         assert!(preset_provider_info("openai").is_none());
-        assert!(resolve_provider_info("openai", &HashMap::new()).unwrap().base_url.is_none());
+        assert!(
+            resolve_provider_info("openai", &HashMap::new())
+                .unwrap()
+                .base_url
+                .is_none()
+        );
     }
 
     #[test]
