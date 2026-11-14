@@ -25,6 +25,8 @@ use super::{AnyClient, ProviderKind, resolve_api_key_from, resolve_provider_info
 const CHATGPT_CODEX_BASE_URL: &str = "https://chatgpt.com/backend-api/codex";
 const CHATGPT_ORIGINATOR: &str = "dirge";
 
+pub(super) mod model_resolution;
+
 #[derive(Clone, PartialEq, Eq)]
 enum ProviderCredential {
     ApiKey(String),
@@ -1865,9 +1867,9 @@ mod tests {
         })
         .unwrap();
         assert!(codex.is_codex());
-        // Defaulted OpenAI id -> Codex default; explicit gpt-6 preserved
-        // (dirge-ovjk); a non-default name is untouched.
-        assert_eq!(resolve_model_name(&codex, "gpt-6", false), "gpt-6-sol");
+        // The subscription default and version aliases are catalog data;
+        // an explicit model choice is never rewritten.
+        assert_eq!(resolve_model_name(&codex, "gpt-6", false), "gpt-6.1-sol");
         assert_eq!(resolve_model_name(&codex, "gpt-6", true), "gpt-6");
         assert_eq!(resolve_model_name(&codex, "o3", false), "o3");
 

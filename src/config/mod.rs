@@ -7,6 +7,10 @@ use serde::Serialize;
 
 use crate::session::storage;
 
+mod context_resolution;
+#[cfg(test)]
+mod context_tests;
+
 #[cfg(feature = "mcp")]
 use crate::extras::mcp::config::McpServerConfig;
 
@@ -1975,8 +1979,9 @@ impl Config {
     /// provider (GH #772). Precedence:
     ///   1. `providers[name].context_window`
     ///   2. top-level `context_window`
-    ///   3. the per-model static table
-    ///   4. [`DEFAULT_CONTEXT_WINDOW`]
+    ///   3. the catalog's per-model facts
+    ///   4. the legacy per-model static table
+    ///   5. [`DEFAULT_CONTEXT_WINDOW`]
     ///
     /// An unknown or empty provider name falls through past (1), so this is
     /// safe to call wherever the provider is not known.
@@ -2019,7 +2024,10 @@ impl Config {
         if let Some(v) = self.context_window {
             return v;
         }
-        context_window_for_model(model).unwrap_or_else(|| {
+        context_resolution::preferred_window(crate::catalog::current_static(), model, || {
+            context_window_for_model(model)
+        })
+        .unwrap_or_else(|| {
             // dirge-sjxq: say so. Both sources are hand-maintained lists that
             // lag model releases, so a miss is ordinary — but its consequence
             // is not. This number is the denominator of every context tier
@@ -3699,15 +3707,19 @@ mod model_context_tests {
         assert_eq!(context_window_for_model("DEEPSEEK-V4-PRO"), Some(1_000_000));
     }
 
-    /// Explicit `context_window` in config wins over the model table.
+    /// Explicit config remains above catalog facts; per-provider config is
+    /// checked by `a_per_provider_context_window_wins_over_the_top_level_key`.
     #[test]
     fn explicit_config_overrides_model_table() {
         let cfg = Config {
             context_window: Some(50_000),
             ..Default::default()
         };
-        // deepseek would normally resolve to 1M.
-        assert_eq!(cfg.resolve_context_window("deepseek-v4-pro"), 50_000);
+        assert_eq!(cfg.resolve_context_window("gpt-6.1-sol"), 50_000);
+        assert_eq!(
+            cfg.resolve_context_window_for("kimi", "kimi-k3.1-pro"),
+            50_000
+        );
     }
 
     /// Default fallback (no explicit config, unknown model) = 128k.
