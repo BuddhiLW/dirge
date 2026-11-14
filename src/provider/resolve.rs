@@ -45,10 +45,15 @@ pub fn default_model_for(provider_name: &str) -> &'static str {
 }
 
 /// Pure core of [`default_model_for`]: the preset's default (aliases
-/// honoured), else the catalog's fallback / `custom` default.
+/// honoured), then the preset of the built-in kind the name spells (so
+/// `openai_responses` shares `openai`'s default), else the catalog's fallback
+/// / `custom` default.
 fn default_model_in<'a>(catalog: &'a crate::catalog::Catalog, provider_name: &str) -> &'a str {
     catalog
         .default_model(provider_name)
+        .or_else(|| {
+            builtin_kind(provider_name).and_then(|kind| catalog.default_model(kind_label(kind)))
+        })
         .or_else(|| catalog.fallback_default_model())
         .or_else(|| catalog.default_model("custom"))
         .or_else(|| catalog.default_model("openrouter"))
@@ -108,7 +113,18 @@ pub fn is_openai_responses_type(provider_type: &str) -> bool {
     )
 }
 
+/// The wire behavior a provider name selects: a built-in kind name, or a
+/// catalog preset whose `provider_type` is one (`venice` -> OpenAI).
 pub fn parse_provider(name: &str) -> Option<ProviderKind> {
+    builtin_kind(name).or_else(|| {
+        let preset = crate::catalog::registry::current_static().preset(name)?;
+        builtin_kind(preset.provider_type.as_deref()?)
+    })
+}
+
+/// The built-in provider kinds dirge implements, by name. Behavior, not data:
+/// adding a kind means adding a client, so this stays in Rust.
+pub(super) fn builtin_kind(name: &str) -> Option<ProviderKind> {
     match name.to_lowercase().as_str() {
         "openrouter" => Some(ProviderKind::OpenRouter),
         "openai" => Some(ProviderKind::OpenAI),
@@ -150,29 +166,16 @@ pub fn parse_provider(name: &str) -> Option<ProviderKind> {
 /// OpenRouter's `vendor/model` ids resolve to the vendor's family (the slash
 /// prefix is stripped) so e.g. `deepseek/deepseek-v4` still reads as DeepSeek.
 pub fn model_family(model: &str) -> Option<ProviderKind> {
-    let id = model.trim().to_ascii_lowercase();
-    // Strip an OpenRouter-style `vendor/` prefix to classify by the model
-    // itself, not the routing vendor.
-    let bare = id.rsplit('/').next().unwrap_or(id.as_str());
-    if bare == "k3" || bare.starts_with("kimi-") {
-        Some(ProviderKind::Kimi)
-    } else if bare.starts_with("glm-") {
-        Some(ProviderKind::Glm)
-    } else if bare.starts_with("deepseek") {
-        Some(ProviderKind::DeepSeek)
-    } else if bare.starts_with("claude-") {
-        Some(ProviderKind::Anthropic)
-    } else if bare.starts_with("gemini-") {
-        Some(ProviderKind::Gemini)
-    } else if (bare.starts_with("gpt-") && !bare.starts_with("gpt-oss-"))
-        || bare.starts_with("chatgpt")
-        || bare.starts_with("codex")
-        || is_openai_o_series(bare)
-    {
-        Some(ProviderKind::OpenAI)
-    } else {
-        None
+    // The prefix rules are catalog DATA (`families`, first match wins); only
+    // the o-series shape (`o` + digit) stays here, being a pattern rather than
+    // a prefix list.
+    let catalog = crate::catalog::current_static();
+    if let Some(provider) = catalog.family_of(model) {
+        return parse_provider(provider);
     }
+    let id = model.trim().to_ascii_lowercase();
+    let bare = id.rsplit('/').next().unwrap_or(id.as_str());
+    is_openai_o_series(bare).then_some(ProviderKind::OpenAI)
 }
 
 /// True for OpenAI reasoning-series ids: `o` followed by a digit, optionally
@@ -268,6 +271,14 @@ pub(super) fn resolve_model_switch(
     exact_pins.sort();
     if let Some(alias) = exact_pins.first() {
         return ModelSwitch::Switch(alias.to_string());
+    }
+
+    // A catalog-scoped host (Venice serves `kimi-*`, `claude-*`, `gemini-*`
+    // ids alike) keeps its client for any id: family inference would
+    // otherwise reroute a Venice session to the vendor's own API. Ranked
+    // below exact pins, which are the user naming another provider outright.
+    if super::preset::is_catalog_scoped(providers, active) {
+        return ModelSwitch::Keep;
     }
 
     // #711: a `vendor/model` id is the multi-vendor gateway dialect. When the
