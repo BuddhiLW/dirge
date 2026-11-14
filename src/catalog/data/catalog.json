@@ -1,0 +1,900 @@
+{
+  "schema_version": 1,
+  "updated": "2026-11-14",
+  "fallback_default_model": "deepseek/deepseek-v4-flash",
+  "providers": {
+    "openrouter": {
+      "provider_type": "openrouter",
+      "api_key_env": "OPENROUTER_API_KEY",
+      "default_model": "deepseek/deepseek-v4-flash"
+    },
+    "openai": {
+      "provider_type": "openai",
+      "api_key_env": "OPENAI_API_KEY",
+      "default_model": "gpt-6.1-sol"
+    },
+    "openai-responses": {
+      "provider_type": "openai-responses",
+      "aliases": [
+        "openai_responses"
+      ],
+      "api_key_env": "OPENAI_API_KEY",
+      "default_model": "gpt-6.1-sol"
+    },
+    "openai-codex": {
+      "provider_type": "openai",
+      "auth": "chatgpt",
+      "base_url": "https://chatgpt.com/backend-api/codex",
+      "default_model": "gpt-6.1-sol"
+    },
+    "anthropic": {
+      "provider_type": "anthropic",
+      "api_key_env": "ANTHROPIC_API_KEY",
+      "default_model": "claude-opus-5-5"
+    },
+    "gemini": {
+      "provider_type": "gemini",
+      "aliases": [
+        "google"
+      ],
+      "api_key_env": "GEMINI_API_KEY",
+      "default_model": "gemini-4-argon"
+    },
+    "deepseek": {
+      "provider_type": "deepseek",
+      "base_url": "https://api.deepseek.com/v1",
+      "api_key_env": "DEEPSEEK_API_KEY",
+      "default_model": "deepseek-v4-pro"
+    },
+    "glm": {
+      "provider_type": "glm",
+      "aliases": [
+        "zhipu"
+      ],
+      "base_url": "https://open.bigmodel.cn/api/coding/paas/v4",
+      "api_key_env": "GLM_API_KEY",
+      "default_model": "glm-5.2"
+    },
+    "cerebras": {
+      "provider_type": "cerebras",
+      "base_url": "https://api.cerebras.ai/v1",
+      "api_key_env": "CEREBRAS_API_KEY",
+      "default_model": "gemma-4-31b"
+    },
+    "opencode": {
+      "provider_type": "opencode",
+      "base_url": "https://opencode.ai/zen/v1",
+      "api_key_env": "OPENCODE_API_KEY",
+      "default_model": "deepseek-v4-flash"
+    },
+    "kimi": {
+      "provider_type": "kimi",
+      "aliases": [
+        "kimi-code",
+        "moonshot"
+      ],
+      "base_url": "https://api.kimi.com/coding/v1",
+      "api_key_env": "KIMI_CODE_API_KEY",
+      "default_model": "k3"
+    },
+    "ollama": {
+      "provider_type": "ollama",
+      "api_key_env": "OLLAMA_API_KEY",
+      "default_model": "llama3"
+    },
+    "requesty": {
+      "provider_type": "requesty",
+      "base_url": "https://router.requesty.ai/v1",
+      "api_key_env": "REQUESTY_API_KEY",
+      "default_model": "openai/gpt-4o-mini"
+    },
+    "opper": {
+      "provider_type": "opper",
+      "base_url": "https://api.opper.ai/v3/compat",
+      "api_key_env": "OPPER_API_KEY",
+      "default_model": "claude-sonnet-4-6"
+    },
+    "cheaperinference": {
+      "provider_type": "cheaperinference",
+      "base_url": "https://api.cheaperinference.com/v1",
+      "api_key_env": "CHEAPER_INFERENCE_API_KEY",
+      "default_model": "gpt-5.4-mini"
+    },
+    "custom": {
+      "provider_type": "custom",
+      "api_key_env": "CUSTOM_API_KEY",
+      "default_model": "deepseek/deepseek-v4-flash"
+    },
+    "venice": {
+      "provider_type": "openai",
+      "aliases": [
+        "venice-ai"
+      ],
+      "base_url": "https://api.venice.ai/api/v1",
+      "api_key_env": "VENICE_API_KEY",
+      "default_model": "kimi-k3-1-pro",
+      "models_endpoint": "/models",
+      "catalog_scoped": true
+    }
+  },
+  "families": [
+    {
+      "provider": "kimi",
+      "exact": [
+        "k3"
+      ],
+      "prefix": [
+        "kimi-",
+        "k3."
+      ],
+      "exclude_prefix": []
+    },
+    {
+      "provider": "glm",
+      "exact": [],
+      "prefix": [
+        "glm-"
+      ],
+      "exclude_prefix": []
+    },
+    {
+      "provider": "deepseek",
+      "exact": [],
+      "prefix": [
+        "deepseek"
+      ],
+      "exclude_prefix": []
+    },
+    {
+      "provider": "anthropic",
+      "exact": [],
+      "prefix": [
+        "claude-"
+      ],
+      "exclude_prefix": []
+    },
+    {
+      "provider": "gemini",
+      "exact": [],
+      "prefix": [
+        "gemini-"
+      ],
+      "exclude_prefix": []
+    },
+    {
+      "provider": "openai",
+      "exact": [],
+      "prefix": [
+        "gpt-",
+        "chatgpt",
+        "codex"
+      ],
+      "exclude_prefix": [
+        "gpt-oss-"
+      ]
+    }
+  ],
+  "aliases": {
+    "openai-codex": {
+      "gpt-6": "gpt-6-sol",
+      "gpt-6.1": "gpt-6.1-sol"
+    }
+  },
+  "models": {
+    "abliteration-abliterated-model-large-flash": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "abliteration-abliterated-model-large-v2": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "aion-labs-aion-3-0": {
+      "context": 128000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "aion-labs-aion-3-0-mini": {
+      "context": 128000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "aion-labs-aion-3-5": {
+      "context": 262144,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "aion-labs-aion-3-5-mini": {
+      "context": 262144,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "claude-fable-5-1": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "claude-fable-5-2": {
+      "source": "curated 2026-11-14; context, reasoning from venice /models",
+      "context": 1000000,
+      "reasoning": true
+    },
+    "claude-haiku-5-5": {
+      "source": "curated 2026-11-14; context, reasoning from venice /models",
+      "context": 1000000,
+      "reasoning": true
+    },
+    "claude-opus-5": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "claude-opus-5-5": {
+      "source": "curated 2026-11-14; context, reasoning from venice /models",
+      "context": 1000000,
+      "reasoning": true
+    },
+    "claude-opus-5-5-fast": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "claude-opus-5-fast": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "claude-sonnet-4-6": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "llmtrim model_context.json"
+    },
+    "claude-sonnet-5-5": {
+      "source": "curated 2026-11-14; context, reasoning from venice /models",
+      "context": 1000000,
+      "reasoning": true
+    },
+    "deepseek-v3.2": {
+      "context": 160000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "deepseek-v4-1-flash": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "deepseek-v4-1-flash-1017": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "deepseek-v4-1-flash-1017-ultrafast": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "deepseek-v4-1-flash-1017-uncensored": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "deepseek-v4-1-flash-uncensored": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "deepseek-v4-flash": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "llmtrim model_context.json"
+    },
+    "deepseek-v4-flash-0731": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "deepseek-v4-flash-0731-fast": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "deepseek-v4-pro": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "llmtrim model_context.json"
+    },
+    "deepseek-v4-pro-0813": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "deepseek/deepseek-v4-flash": {
+      "context": 1048576,
+      "reasoning": true,
+      "source": "llmtrim model_context.json"
+    },
+    "e2ee-deepseek-v4-1-flash-1017-abliterated": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "e2ee-deepseek-v4-flash": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "e2ee-glm-5-2-p": {
+      "context": 524288,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "e2ee-glm-5-3-flash": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "e2ee-glm-5-3-p": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "e2ee-kimi-k2-6": {
+      "context": 262144,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "e2ee-kimi-k3-p": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "e2ee-qwen3-6-35b-a3b": {
+      "context": 32000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "e2ee-qwen3-8-27b": {
+      "context": 262144,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "e2ee-qwen3-vl-30b-a3b-p": {
+      "context": 128000,
+      "reasoning": false,
+      "source": "venice /models"
+    },
+    "gemini-3-1-pro-preview": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "gemini-3-5-flash": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "gemini-3-5-flash-lite": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "gemini-3-6-flash": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "gemini-3-7-flash": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "gemini-3-8-flash": {
+      "context": 1000000,
+      "source": "curated 2026-11-14; reasoning from venice /models",
+      "reasoning": true
+    },
+    "gemini-4-argon": {
+      "source": "curated 2026-11-14; context, reasoning from venice /models",
+      "context": 1000000,
+      "reasoning": true
+    },
+    "gemini-4-carbon": {
+      "source": "curated 2026-11-14; context, reasoning from venice /models",
+      "context": 1000000,
+      "reasoning": true
+    },
+    "gemini-4-hydrogen": {
+      "source": "curated 2026-11-14; context, reasoning from venice /models",
+      "context": 1000000,
+      "reasoning": true
+    },
+    "gemma-4-31b": {
+      "source": "built-in cerebras default"
+    },
+    "gemma-4-uncensored": {
+      "context": 256000,
+      "reasoning": false,
+      "source": "venice /models"
+    },
+    "glm-5.2": {
+      "source": "built-in glm default"
+    },
+    "google-gemma-3-27b-it": {
+      "context": 198000,
+      "reasoning": false,
+      "source": "venice /models"
+    },
+    "google-gemma-4-26b-a4b-it": {
+      "context": 256000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "google-gemma-4-31b-it": {
+      "context": 256000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "gpt-5.4-mini": {
+      "context": 400000,
+      "reasoning": true,
+      "source": "llmtrim model_context.json"
+    },
+    "gpt-6": {
+      "source": "previous openai default"
+    },
+    "gpt-6-sol": {
+      "source": "previous openai-codex default"
+    },
+    "gpt-6.1-sol": {
+      "context": 1050000,
+      "max_output": 128000,
+      "reasoning": true,
+      "source": "curated 2026-11-14"
+    },
+    "gpt-6.1-terra": {
+      "source": "curated 2026-11-14"
+    },
+    "grok-4-20": {
+      "context": 2000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "grok-4-3": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "grok-4-5": {
+      "context": 500000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "grok-4-6": {
+      "context": 500000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "grok-4-7": {
+      "context": 500000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "grok-build-0-1": {
+      "context": 256000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "hy4-preview": {
+      "context": 1048576,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "k3": {
+      "context": 262144,
+      "source": "llmtrim model_context.json"
+    },
+    "kimi-k2-5": {
+      "context": 256000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "kimi-k2-6": {
+      "context": 256000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "kimi-k2-7-code": {
+      "context": 256000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "kimi-k3": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "kimi-k3-1-pro": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "kimi-k3-1-pro-highspeed": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "kimi-k3-fast-api": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "kimi-k3.1-pro": {
+      "context": 1048576,
+      "max_output": 131072,
+      "reasoning": true,
+      "fixed_sampling": true,
+      "reasoning_effort": [
+        "low",
+        "high",
+        "max"
+      ],
+      "source": "curated 2026-11-14 (Moonshot API)"
+    },
+    "kimi-k3.1-pro-highspeed": {
+      "context": 1048576,
+      "max_output": 131072,
+      "reasoning": true,
+      "fixed_sampling": true,
+      "reasoning_effort": [
+        "low",
+        "high",
+        "max"
+      ],
+      "source": "curated 2026-11-14 (Moonshot API)"
+    },
+    "llama-3.2-3b": {
+      "context": 128000,
+      "reasoning": false,
+      "source": "venice /models"
+    },
+    "llama-3.3-70b": {
+      "context": 128000,
+      "reasoning": false,
+      "source": "venice /models"
+    },
+    "llama3": {
+      "source": "built-in ollama default"
+    },
+    "minimax-m25": {
+      "context": 198000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "minimax-m27": {
+      "context": 198000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "minimax-m3-1-flash": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "minimax-m3-preview": {
+      "context": 524288,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "mistral-small-3-2-24b-instruct": {
+      "context": 256000,
+      "reasoning": false,
+      "source": "venice /models"
+    },
+    "muse-spark-open": {
+      "context": 1048576,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "muse-wonder": {
+      "context": 1048576,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "nvidia-nemotron-3-5-super-vl-120b-a12b": {
+      "context": 262144,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "nvidia-nemotron-3-nano-30b-a3b": {
+      "context": 128000,
+      "reasoning": false,
+      "source": "venice /models"
+    },
+    "nvidia-nemotron-3-ultra-550b-a55b": {
+      "context": 256000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "olafangensan-glm-4.7-flash-heretic": {
+      "context": 200000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "openai-gpt-4o-2024-11-20": {
+      "context": 128000,
+      "reasoning": false,
+      "source": "venice /models"
+    },
+    "openai-gpt-4o-mini-2024-07-18": {
+      "context": 128000,
+      "reasoning": false,
+      "source": "venice /models"
+    },
+    "openai-gpt-52": {
+      "context": 256000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "openai-gpt-53-codex": {
+      "context": 400000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "openai-gpt-54": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "openai-gpt-54-mini": {
+      "context": 400000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "openai-gpt-54-pro": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "openai-gpt-55": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "openai-gpt-55-pro": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "openai-gpt-56-luna": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "openai-gpt-56-luna-pro": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "openai-gpt-56-sol": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "openai-gpt-56-sol-pro": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "openai-gpt-56-terra": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "openai-gpt-56-terra-pro": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "openai-gpt-6-astra": {
+      "context": 1050000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "openai-gpt-6-astra-pro": {
+      "context": 1050000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "openai-gpt-6-luna": {
+      "context": 1050000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "openai-gpt-6-sol": {
+      "context": 1050000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "openai-gpt-61-sol": {
+      "context": 1050000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "openai-gpt-61-sol-ultrafast": {
+      "context": 1050000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "openai-gpt-61-terra": {
+      "context": 1050000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "openai-gpt-oss-120b": {
+      "context": 128000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "openai/gpt-4o-mini": {
+      "source": "built-in requesty default"
+    },
+    "pareto": {
+      "context": 1000000,
+      "reasoning": false,
+      "source": "venice /models"
+    },
+    "qwen-3-6-plus": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "qwen-3-7-max": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "qwen-3-7-plus": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "qwen-3-8-2-4t-a95b": {
+      "context": 262144,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "qwen-3-8-27b": {
+      "context": 262144,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "qwen-3-8-flash": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "qwen-3-8-max": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "qwen3-235b-a22b-instruct-2507": {
+      "context": 128000,
+      "reasoning": false,
+      "source": "venice /models"
+    },
+    "qwen3-235b-a22b-thinking-2507": {
+      "context": 128000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "qwen3-5-35b-a3b": {
+      "context": 256000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "qwen3-5-397b-a17b": {
+      "context": 128000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "qwen3-6-27b": {
+      "context": 256000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "qwen3-6-35b-a3b": {
+      "context": 256000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "qwen3-coder-480b-a35b-instruct-turbo": {
+      "context": 256000,
+      "reasoning": false,
+      "source": "venice /models"
+    },
+    "qwen3-next-80b": {
+      "context": 256000,
+      "reasoning": false,
+      "source": "venice /models"
+    },
+    "qwen3-vl-235b-a22b": {
+      "context": 128000,
+      "reasoning": false,
+      "source": "venice /models"
+    },
+    "seed-2-1-turbo": {
+      "context": 256000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "venice-uncensored-1-2": {
+      "context": 128000,
+      "reasoning": false,
+      "source": "venice /models"
+    },
+    "venice-uncensored-role-play": {
+      "context": 128000,
+      "reasoning": false,
+      "source": "venice /models"
+    },
+    "xiaomi-mimo-v2-5": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "xiaomi-mimo-v2-6-flash": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "z-ai-glm-5-3": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "z-ai-glm-5-3-flash": {
+      "context": 1048576,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "z-ai-glm-5-turbo": {
+      "context": 200000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "z-ai-glm-5v-turbo": {
+      "context": 200000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "zai-org-glm-4.6": {
+      "context": 198000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "zai-org-glm-4.7": {
+      "context": 198000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "zai-org-glm-5": {
+      "context": 198000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "zai-org-glm-5-1": {
+      "context": 200000,
+      "reasoning": true,
+      "source": "venice /models"
+    },
+    "zai-org-glm-5-2": {
+      "context": 1000000,
+      "reasoning": true,
+      "source": "venice /models"
+    }
+  }
+}
