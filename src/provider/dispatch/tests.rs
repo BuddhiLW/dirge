@@ -1,8 +1,18 @@
 use super::*;
 
 mod resolve_model_name_tests {
-    use super::super::super::client::model_resolution::codex_default as resolve_codex_default;
+    use super::super::super::client::model_resolution::codex_default;
     use super::*;
+
+    fn resolve_codex_default(is_codex: bool, requested: &str, explicit: bool) -> String {
+        codex_default(
+            crate::catalog::current_static(),
+            crate::provider::default_model_for("openai"),
+            is_codex,
+            requested,
+            explicit,
+        )
+    }
 
     // The whole remap hinges on this identity — guard the premise so a change
     // to the OpenAI default can't silently make the matrix below vacuous.
@@ -105,7 +115,13 @@ mod resolve_model_name_tests {
         // A pre-fix session saved the unresolved OpenAI default; its explicit
         // flag deserializes to false, so it still maps to the Codex default.
         assert_eq!(
-            resolve_startup_model_for(true, "gpt-6.1-sol", false, false, Some(("gpt-6", false))),
+            resolve_startup_model_for(
+                true,
+                "gpt-6.1-sol",
+                false,
+                false,
+                Some(("gpt-6.1-sol", false))
+            ),
             ("gpt-6.1-sol".to_string(), false)
         );
     }

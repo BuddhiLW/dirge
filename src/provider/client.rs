@@ -1869,7 +1869,7 @@ mod tests {
         assert!(codex.is_codex());
         // The subscription default and version aliases are catalog data;
         // an explicit model choice is never rewritten.
-        assert_eq!(resolve_model_name(&codex, "gpt-6", false), "gpt-6.1-sol");
+        assert_eq!(resolve_model_name(&codex, "gpt-6", false), "gpt-6-sol");
         assert_eq!(resolve_model_name(&codex, "gpt-6", true), "gpt-6");
         assert_eq!(resolve_model_name(&codex, "o3", false), "o3");
 
