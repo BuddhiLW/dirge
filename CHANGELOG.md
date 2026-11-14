@@ -10,6 +10,34 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Interactive sessions now report `idle`, `working`, `blocked`, and `done`
   lifecycle states through OSC 7501 with `app=dirge`, so compatible terminal
   managers such as Herdr can track agent activity and approval prompts.
+- Model knowledge is now data, not code. A built-in model catalog
+  (`src/catalog/data/catalog.json`) holds every provider preset (provider
+  type, base URL, key variable, default model), the ordered rules that map a
+  model id to its provider family, model-name aliases, and per-model facts
+  such as context windows. You can extend or override it with
+  `$XDG_CONFIG_HOME/dirge/catalog.json` or a file named by `$DIRGE_CATALOG`.
+  Presets and models merge by key, your family rules are checked first, and
+  a malformed overlay is skipped with a warning. Explicit `config.json`
+  providers still win over presets. `scripts/catalog/validate_catalog.py`
+  checks a catalog, and `scripts/catalog/venice_models_to_catalog.py`
+  regenerates model facts from a host's `GET /models`. See
+  [docs/models.md](docs/models.md).
+- Venice.ai provider preset: `--provider venice` (alias `venice-ai`) uses
+  `VENICE_API_KEY` against `https://api.venice.ai/api/v1` and defaults to
+  `kimi-k3-1-pro`. Venice serves many model families, so `/model <id>` stays on
+  Venice instead of rerouting by family. The catalog ships context windows for
+  Venice's text models that support function calling.
+- Kimi K3.1 ids are recognized: `k3.1-pro` (Kimi Code) and `kimi-k3.1-pro` /
+  `kimi-k3.1-pro-highspeed` (Moonshot API, 1M context, 131072 output tokens,
+  thinking always on, fixed sampling) route to the Kimi provider.
+
+### Changed
+- The OpenAI default model is now GPT-6.1 Sol (`gpt-6.1-sol`, was `gpt-6`).
+  ChatGPT-login (Codex OAuth) users also default to `gpt-6.1-sol` (was
+  `gpt-6-sol`). Under Codex OAuth, `gpt-6` and `gpt-6.1` resolve to
+  `gpt-6-sol` and `gpt-6.1-sol`.
+- The Gemini default model is now Gemini 4 Argon (`gemini-4-argon`, was
+  `gemini-2.0-flash`).
 
 ## [0.26.1] - 2026-10-29
 
