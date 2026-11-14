@@ -98,7 +98,7 @@ mod tests {
     use super::*;
     use crate::catalog::model::{FamilyRule, ProviderPreset, SCHEMA_VERSION};
 
-    fn preset(name: &str, provider_type: &str, default_model: &str) -> ProviderPreset {
+    fn preset(_name: &str, provider_type: &str, default_model: &str) -> ProviderPreset {
         ProviderPreset {
             provider_type: Some(provider_type.into()),
             default_model: Some(default_model.into()),

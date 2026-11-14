@@ -1,0 +1,31 @@
+{
+  "data": [
+    {
+      "id": "openai/gpt-6.1-sol",
+      "object": "model",
+      "context_length": 1050000,
+      "top_provider": {
+        "max_completion_tokens": 128000
+      },
+      "supported_parameters": ["tools", "reasoning"]
+    },
+    {
+      "id": "deepseek/deepseek-v4-flash",
+      "object": "model",
+      "context_length": 1048576,
+      "top_provider": {
+        "max_completion_tokens": 262144
+      },
+      "supported_parameters": ["tools", "reasoning"]
+    },
+    {
+      "id": "openai/gpt-4o-mini",
+      "object": "model",
+      "context_length": 128000,
+      "top_provider": {
+        "max_completion_tokens": 16384
+      },
+      "supported_parameters": ["temperature"]
+    }
+  ]
+}

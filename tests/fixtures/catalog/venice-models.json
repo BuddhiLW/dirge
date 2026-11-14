@@ -1,0 +1,83 @@
+{
+  "data": [
+    {
+      "id": "kimi-k3-1-pro",
+      "object": "model",
+      "owned_by": "venice.ai",
+      "type": "text",
+      "offline": false,
+      "model_spec": {
+        "availableContextTokens": 1000000,
+        "maxCompletionTokens": 131072,
+        "capabilities": {
+          "supportsFunctionCalling": true,
+          "supportsReasoning": true,
+          "supportsVision": true
+        }
+      }
+    },
+    {
+      "id": "qwen-3-8-flash",
+      "object": "model",
+      "owned_by": "venice.ai",
+      "type": "text",
+      "offline": false,
+      "model_spec": {
+        "availableContextTokens": 1000000,
+        "maxCompletionTokens": 131072,
+        "capabilities": {
+          "supportsFunctionCalling": true,
+          "supportsReasoning": true,
+          "supportsVision": true
+        }
+      }
+    },
+    {
+      "id": "claude-opus-5-5",
+      "object": "model",
+      "owned_by": "venice.ai",
+      "type": "text",
+      "offline": false,
+      "model_spec": {
+        "availableContextTokens": 1000000,
+        "maxCompletionTokens": 128000,
+        "capabilities": {
+          "supportsFunctionCalling": true,
+          "supportsReasoning": true,
+          "supportsVision": true
+        }
+      }
+    },
+    {
+      "id": "vision-only-model",
+      "object": "model",
+      "owned_by": "venice.ai",
+      "type": "text",
+      "offline": false,
+      "model_spec": {
+        "availableContextTokens": 128000,
+        "maxCompletionTokens": 8192,
+        "capabilities": {
+          "supportsFunctionCalling": false,
+          "supportsReasoning": false,
+          "supportsVision": true
+        }
+      }
+    },
+    {
+      "id": "offline-model",
+      "object": "model",
+      "owned_by": "venice.ai",
+      "type": "text",
+      "offline": true,
+      "model_spec": {
+        "availableContextTokens": 100000,
+        "maxCompletionTokens": 4096,
+        "capabilities": {
+          "supportsFunctionCalling": true,
+          "supportsReasoning": true
+        }
+      }
+    }
+  ]
+}

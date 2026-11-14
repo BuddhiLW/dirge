@@ -185,7 +185,7 @@ mod tests {
             schema_version: 1,
             providers: [(
                 "venice".into(),
-                super::model::ProviderPreset {
+                crate::catalog::model::ProviderPreset {
                     provider_type: Some("openai".into()),
                     base_url: Some("https://api.venice.ai/api/v1".into()),
                     default_model: Some("kimi-k3-1-pro".into()),
