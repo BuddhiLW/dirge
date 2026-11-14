@@ -9,6 +9,7 @@ pub(crate) mod codex_http;
 pub(crate) mod compressing_http;
 mod dispatch;
 pub(crate) mod kimi_http;
+mod preset;
 pub(crate) mod rate_limit_gate;
 /// The one bearer-that-renews-itself used by the Anthropic, Kimi and
 /// ChatGPT/Codex transports.
