@@ -7,19 +7,28 @@ use clap::{CommandFactory, Parser};
 #[test]
 fn parses_models_list_all() {
     let cli = Cli::try_parse_from(["dirge", "models", "list"]).unwrap();
-    assert!(matches!(cli.command, Some(Command::Models { action: ModelsAction::List { provider: None } })));
+    assert!(matches!(
+        cli.command,
+        Some(Command::Models {
+            action: ModelsAction::List { provider: None }
+        })
+    ));
 }
 
 #[test]
 fn parses_models_list_one_provider() {
     let cli = Cli::try_parse_from(["dirge", "models", "list", "venice-ai"]).unwrap();
-    assert!(matches!(cli.command, Some(Command::Models { action: ModelsAction::List { provider: Some(name) } }) if name == "venice-ai"));
+    assert!(
+        matches!(cli.command, Some(Command::Models { action: ModelsAction::List { provider: Some(name) } }) if name == "venice-ai")
+    );
 }
 
 #[test]
 fn parses_models_refresh() {
     let cli = Cli::try_parse_from(["dirge", "models", "refresh", "venice"]).unwrap();
-    assert!(matches!(cli.command, Some(Command::Models { action: ModelsAction::Refresh { provider } }) if provider == "venice"));
+    assert!(
+        matches!(cli.command, Some(Command::Models { action: ModelsAction::Refresh { provider } }) if provider == "venice")
+    );
 }
 
 #[test]
@@ -31,7 +40,9 @@ fn refresh_requires_a_provider_and_models_requires_an_action() {
 #[test]
 fn models_help_exposes_list_and_refresh() {
     assert!(Cli::command().render_help().to_string().contains("models"));
-    let error = Cli::try_parse_from(["dirge", "models", "--help"]).err().unwrap();
+    let error = Cli::try_parse_from(["dirge", "models", "--help"])
+        .err()
+        .unwrap();
     assert_eq!(error.kind(), clap::error::ErrorKind::DisplayHelp);
     let help = error.to_string();
     assert!(help.contains("list"));
@@ -58,5 +69,9 @@ fn refresh_without_a_listing_url_fails_before_io() {
 #[tokio::test]
 async fn models_dispatch_runs_outside_async_runtime_workers() {
     // Exercise the spawn_blocking boundary without touching HTTP or credentials.
-    run_from_main(&ModelsAction::List { provider: Some("venice".into()) }).await.unwrap();
+    run_from_main(&ModelsAction::List {
+        provider: Some("venice".into()),
+    })
+    .await
+    .unwrap();
 }

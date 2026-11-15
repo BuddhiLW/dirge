@@ -33,4 +33,4 @@ pub use query::{Catalog, overlay};
 pub use refresh::{models_from_listing, overlay_with_models};
 pub use registry::{current, current_static, default_sources, load_layered};
 pub use source::{CatalogError, CatalogSource};
-pub use validate::{validate, CatalogIssue};
+pub use validate::{CatalogIssue, validate};

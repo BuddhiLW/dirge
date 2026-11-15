@@ -6,7 +6,8 @@
 mod tests;
 
 use crate::catalog::{
-    self, Catalog, CatalogSource, ListingPolicy, ModelListing, OpenAiModelsSource, overlay_with_models,
+    self, Catalog, CatalogSource, ListingPolicy, ModelListing, OpenAiModelsSource,
+    overlay_with_models,
 };
 
 /// `dirge models list|refresh` subcommands.

@@ -29,7 +29,10 @@ pub struct ListingPolicy {
 
 impl Default for ListingPolicy {
     fn default() -> Self {
-        Self { tool_capable_only: true, exclude_ids: BTreeMap::new() }
+        Self {
+            tool_capable_only: true,
+            exclude_ids: BTreeMap::new(),
+        }
     }
 }
 
@@ -41,8 +44,11 @@ pub fn listing_url(preset: &ProviderPreset) -> Option<String> {
         return None;
     }
     if let Ok(url) = reqwest::Url::parse(endpoint) {
-        return (url.scheme() == "https" && url.has_host() && url.username().is_empty() && url.password().is_none())
-            .then(|| url.to_string());
+        return (url.scheme() == "https"
+            && url.has_host()
+            && url.username().is_empty()
+            && url.password().is_none())
+        .then(|| url.to_string());
     }
     if endpoint.starts_with("//") || endpoint.contains("://") {
         return None;
@@ -52,8 +58,11 @@ pub fn listing_url(preset: &ProviderPreset) -> Option<String> {
         return None;
     }
     let url = reqwest::Url::parse(&format!(
-        "{}/{}", base.as_str().trim_end_matches('/'), endpoint.trim_start_matches('/')
-    )).ok()?;
+        "{}/{}",
+        base.as_str().trim_end_matches('/'),
+        endpoint.trim_start_matches('/')
+    ))
+    .ok()?;
     Some(url.to_string())
 }
 
@@ -75,28 +84,51 @@ mod tests {
 
     #[test]
     fn listing_url_accepts_absolute_https_without_a_base() {
-        for endpoint in ["https://api.openai.com/v1/models", "https://openrouter.ai/api/v1/models"] {
-            let preset = ProviderPreset { models_endpoint: Some(endpoint.into()), ..Default::default() };
+        for endpoint in [
+            "https://api.openai.com/v1/models",
+            "https://openrouter.ai/api/v1/models",
+        ] {
+            let preset = ProviderPreset {
+                models_endpoint: Some(endpoint.into()),
+                ..Default::default()
+            };
             assert_eq!(listing_url(&preset).as_deref(), Some(endpoint));
         }
     }
 
     #[test]
     fn listing_url_appends_relative_endpoint_to_base_path() {
-        for base in ["https://api.venice.ai/api/v1", "https://api.venice.ai/api/v1/"] {
+        for base in [
+            "https://api.venice.ai/api/v1",
+            "https://api.venice.ai/api/v1/",
+        ] {
             for endpoint in ["/models", "models"] {
                 let preset = ProviderPreset {
-                    base_url: Some(base.into()), models_endpoint: Some(endpoint.into()), ..Default::default()
+                    base_url: Some(base.into()),
+                    models_endpoint: Some(endpoint.into()),
+                    ..Default::default()
                 };
-                assert_eq!(listing_url(&preset).as_deref(), Some("https://api.venice.ai/api/v1/models"));
+                assert_eq!(
+                    listing_url(&preset).as_deref(),
+                    Some("https://api.venice.ai/api/v1/models")
+                );
             }
         }
     }
 
     #[test]
     fn listing_url_refuses_unresolved_or_insecure_absolute_endpoints() {
-        for endpoint in [None, Some(""), Some("/models"), Some("http://other.example/models"), Some("//other.example/models")] {
-            let preset = ProviderPreset { models_endpoint: endpoint.map(str::to_string), ..Default::default() };
+        for endpoint in [
+            None,
+            Some(""),
+            Some("/models"),
+            Some("http://other.example/models"),
+            Some("//other.example/models"),
+        ] {
+            let preset = ProviderPreset {
+                models_endpoint: endpoint.map(str::to_string),
+                ..Default::default()
+            };
             assert_eq!(listing_url(&preset), None);
         }
     }
@@ -110,6 +142,9 @@ mod tests {
             assert!(preset.base_url.is_none());
             assert!(listing_url(preset).unwrap().ends_with("/models"));
         }
-        assert_eq!(doc.providers["venice"].models_endpoint.as_deref(), Some("/models"));
+        assert_eq!(
+            doc.providers["venice"].models_endpoint.as_deref(),
+            Some("/models")
+        );
     }
 }

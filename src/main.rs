@@ -286,10 +286,10 @@ fn build_channels(cli: &cli::Cli, cfg: &config::Config) -> Channels {
 }
 
 fn command_is_config_free(command: &cli::Command) -> bool {
-    // Both auth flows (OpenAI device-code and Anthropic loopback OAuth) only
-    // need the auth module and a local credential store, never the runtime
-    // config — so they dispatch before config loading.
-    matches!(command, cli::Command::Auth { .. } | cli::Command::Models { .. })
+    matches!(
+        command,
+        cli::Command::Auth { .. } | cli::Command::Models { .. }
+    )
 }
 
 /// Construct the `LspManager` (if LSP is enabled). Built standalone —

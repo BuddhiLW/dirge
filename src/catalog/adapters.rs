@@ -14,11 +14,14 @@ pub const EMBEDDED_JSON: &str = include_str!("data/catalog.json");
 /// Parse a catalog document from JSON text, checking the schema version.
 pub fn parse_doc(text: &str, origin: &str) -> Result<CatalogDoc, CatalogError> {
     let doc: CatalogDoc = serde_json::from_str(text).map_err(|source| CatalogError::Parse {
-        origin: origin.to_string(), source,
+        origin: origin.to_string(),
+        source,
     })?;
     if doc.schema_version > SCHEMA_VERSION {
         return Err(CatalogError::UnsupportedSchema {
-            origin: origin.to_string(), found: doc.schema_version, supported: SCHEMA_VERSION,
+            origin: origin.to_string(),
+            found: doc.schema_version,
+            supported: SCHEMA_VERSION,
         });
     }
     Ok(doc)
@@ -65,7 +68,12 @@ impl CatalogSource for FileSource {
         let text = match std::fs::read_to_string(&self.path) {
             Ok(text) => text,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-            Err(source) => return Err(CatalogError::Io { path: self.path.clone(), source }),
+            Err(source) => {
+                return Err(CatalogError::Io {
+                    path: self.path.clone(),
+                    source,
+                });
+            }
         };
         parse_doc(&text, &self.path.display().to_string()).map(Some)
     }
@@ -87,25 +95,45 @@ impl ModelListing for OpenAiModelsSource {
             source: std::io::Error::new(std::io::ErrorKind::InvalidInput,
                 "no listing URL resolves; set models_endpoint to an absolute HTTPS URL or a path relative to base_url"),
         })?;
-        let io_error = |source: std::io::Error| CatalogError::Io { path: PathBuf::from(&url), source };
-        let key = preset.api_key_env.as_deref()
+        let io_error = |source: std::io::Error| CatalogError::Io {
+            path: PathBuf::from(&url),
+            source,
+        };
+        let key = preset
+            .api_key_env
+            .as_deref()
             .and_then(|name| std::env::var(name).ok())
             .filter(|value| !value.trim().is_empty())
-            .ok_or_else(|| io_error(std::io::Error::new(
-                std::io::ErrorKind::NotFound,
-                format!("environment variable {} not set or empty", preset.api_key_env.as_deref().unwrap_or("(none)")),
-            )))?;
+            .ok_or_else(|| {
+                io_error(std::io::Error::new(
+                    std::io::ErrorKind::NotFound,
+                    format!(
+                        "environment variable {} not set or empty",
+                        preset.api_key_env.as_deref().unwrap_or("(none)")
+                    ),
+                ))
+            })?;
 
         let client = reqwest::blocking::Client::builder()
             .timeout(std::time::Duration::from_secs(30))
             .redirect(reqwest::redirect::Policy::none())
-            .build().map_err(|error| io_error(std::io::Error::other(error)))?;
-        let response = client.get(&url).bearer_auth(key).send()
+            .build()
+            .map_err(|error| io_error(std::io::Error::other(error)))?;
+        let response = client
+            .get(&url)
+            .bearer_auth(key)
+            .send()
             .and_then(reqwest::blocking::Response::error_for_status)
             .map_err(|error| io_error(std::io::Error::other(error)))?;
-        let body: serde_json::Value = response.json()
+        let body: serde_json::Value = response
+            .json()
             .map_err(|error| io_error(std::io::Error::other(error)))?;
-        parse_listing(&body).map_err(|message| io_error(std::io::Error::new(std::io::ErrorKind::InvalidData, message)))
+        parse_listing(&body).map_err(|message| {
+            io_error(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                message,
+            ))
+        })
     }
 }
 
@@ -118,18 +146,24 @@ mod tests {
     impl TempDir {
         fn new() -> Self {
             let path = std::env::temp_dir().join(format!(
-                "dirge-catalog-{}-{:?}-{}", std::process::id(),
-                std::thread::current().id(), crate::time_util::now_unix_nanos()
+                "dirge-catalog-{}-{:?}-{}",
+                std::process::id(),
+                std::thread::current().id(),
+                crate::time_util::now_unix_nanos()
             ));
             std::fs::create_dir_all(&path).unwrap();
             Self(path)
         }
 
-        fn path(&self) -> &std::path::Path { &self.0 }
+        fn path(&self) -> &std::path::Path {
+            &self.0
+        }
     }
 
     impl Drop for TempDir {
-        fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); }
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
     }
 
     #[test]
@@ -138,10 +172,20 @@ mod tests {
         assert_eq!(doc.schema_version, SCHEMA_VERSION);
         assert!(!doc.providers.is_empty());
         for (name, preset) in &doc.providers {
-            assert!(preset.default_model.as_deref().is_some_and(|model| !model.is_empty()),
-                "preset {name} has no default_model");
-            assert!(preset.provider_type.as_deref().is_some_and(|kind| !kind.is_empty()),
-                "preset {name} has no provider_type");
+            assert!(
+                preset
+                    .default_model
+                    .as_deref()
+                    .is_some_and(|model| !model.is_empty()),
+                "preset {name} has no default_model"
+            );
+            assert!(
+                preset
+                    .provider_type
+                    .as_deref()
+                    .is_some_and(|kind| !kind.is_empty()),
+                "preset {name} has no provider_type"
+            );
         }
         assert!(!doc.families.is_empty());
         assert!(!doc.models.is_empty());
@@ -158,7 +202,10 @@ mod tests {
         let directory = TempDir::new();
         let path = directory.path().join("catalog.json");
         std::fs::write(&path, "{ not json").unwrap();
-        assert!(matches!(FileSource::new(path).load().unwrap_err(), CatalogError::Parse { .. }));
+        assert!(matches!(
+            FileSource::new(path).load().unwrap_err(),
+            CatalogError::Parse { .. }
+        ));
     }
 
     #[test]
@@ -172,21 +219,35 @@ mod tests {
         let directory = TempDir::new();
         let path = directory.path().join("dirge/catalog.json");
         let source = FileSource::new(&path);
-        let mut doc = CatalogDoc { schema_version: SCHEMA_VERSION, ..Default::default() };
+        let mut doc = CatalogDoc {
+            schema_version: SCHEMA_VERSION,
+            ..Default::default()
+        };
         source.write_overlay(&doc).unwrap();
         assert_eq!(source.load().unwrap(), Some(doc.clone()));
 
-        doc.providers.insert("test".into(), ProviderPreset {
-            provider_type: Some("openai".into()), default_model: Some("m".into()), ..Default::default()
-        });
+        doc.providers.insert(
+            "test".into(),
+            ProviderPreset {
+                provider_type: Some("openai".into()),
+                default_model: Some("m".into()),
+                ..Default::default()
+            },
+        );
         source.write_overlay(&doc).unwrap();
         assert_eq!(source.load().unwrap(), Some(doc));
-        assert_eq!(std::fs::read_dir(path.parent().unwrap()).unwrap().count(), 1, "no temp file left behind");
+        assert_eq!(
+            std::fs::read_dir(path.parent().unwrap()).unwrap().count(),
+            1,
+            "no temp file left behind"
+        );
     }
 
     #[test]
     fn listing_without_endpoint_is_rejected_before_any_network_io() {
-        let error = OpenAiModelsSource.list(&ProviderPreset::default()).unwrap_err();
+        let error = OpenAiModelsSource
+            .list(&ProviderPreset::default())
+            .unwrap_err();
         assert!(error.to_string().contains("no listing URL resolves"));
     }
 }

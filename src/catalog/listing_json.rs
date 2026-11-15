@@ -40,9 +40,12 @@ pub(super) fn parse_listing(body: &Value) -> Result<Vec<RemoteModel>, &'static s
                     .and_then(|caps| caps.get(name))
                     .and_then(Value::as_bool)
                     .or_else(|| {
-                        entry.get("supported_parameters")
+                        entry
+                            .get("supported_parameters")
                             .and_then(Value::as_array)
-                            .map(|parameters| parameters.iter().any(|p| p.as_str() == Some(parameter)))
+                            .map(|parameters| {
+                                parameters.iter().any(|p| p.as_str() == Some(parameter))
+                            })
                     })
             };
 
@@ -55,10 +58,17 @@ pub(super) fn parse_listing(body: &Value) -> Result<Vec<RemoteModel>, &'static s
                 max_completion_tokens: spec
                     .and_then(|s| s.get("maxCompletionTokens"))
                     .and_then(Value::as_u64)
-                    .or_else(|| entry.pointer("/top_provider/max_completion_tokens").and_then(Value::as_u64)),
+                    .or_else(|| {
+                        entry
+                            .pointer("/top_provider/max_completion_tokens")
+                            .and_then(Value::as_u64)
+                    }),
                 supports_function_calling: capability("supportsFunctionCalling", "tools"),
                 supports_reasoning: capability("supportsReasoning", "reasoning"),
-                offline: entry.get("offline").and_then(Value::as_bool).unwrap_or(false),
+                offline: entry
+                    .get("offline")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false),
             })
         })
         .collect())
@@ -75,7 +85,9 @@ mod tests {
 
     #[test]
     fn venice_fixture_maps_tool_capable_text_models() {
-        let remote = fixture_models(include_str!("../../tests/fixtures/catalog/venice-models.json"));
+        let remote = fixture_models(include_str!(
+            "../../tests/fixtures/catalog/venice-models.json"
+        ));
         let models = models_from_listing(&remote, &ListingPolicy::default());
         assert_eq!(remote.len(), 5);
         assert_eq!(models.len(), 3);
@@ -91,8 +103,13 @@ mod tests {
 
     #[test]
     fn venice_fixture_can_opt_out_of_tool_filter() {
-        let remote = fixture_models(include_str!("../../tests/fixtures/catalog/venice-models.json"));
-        let policy = ListingPolicy { tool_capable_only: false, ..Default::default() };
+        let remote = fixture_models(include_str!(
+            "../../tests/fixtures/catalog/venice-models.json"
+        ));
+        let policy = ListingPolicy {
+            tool_capable_only: false,
+            ..Default::default()
+        };
         let models = models_from_listing(&remote, &policy);
         assert_eq!(models.len(), 4);
         assert!(models.contains_key("vision-only-model"));
@@ -101,7 +118,9 @@ mod tests {
 
     #[test]
     fn openrouter_fixture_maps_capabilities_and_limits() {
-        let remote = fixture_models(include_str!("../../tests/fixtures/catalog/openrouter-models.json"));
+        let remote = fixture_models(include_str!(
+            "../../tests/fixtures/catalog/openrouter-models.json"
+        ));
         let models = models_from_listing(&remote, &ListingPolicy::default());
         assert_eq!(remote.len(), 3);
         assert_eq!(models.len(), 2);
@@ -121,7 +140,11 @@ mod tests {
         for body in [serde_json::json!({}), serde_json::json!({"data": {}})] {
             assert!(parse_listing(&body).is_err());
         }
-        assert!(parse_listing(&serde_json::json!({"data": []})).unwrap().is_empty());
+        assert!(
+            parse_listing(&serde_json::json!({"data": []}))
+                .unwrap()
+                .is_empty()
+        );
     }
 
     #[test]
@@ -133,7 +156,8 @@ mod tests {
             {"id": "image", "type": "image"},
             {"id": "audio", "architecture": {"output_modalities": ["audio"]}},
             {"id": "plain-openai", "object": "model"}
-        ]})).unwrap();
+        ]}))
+        .unwrap();
         assert_eq!(remote.len(), 1);
         assert_eq!(remote[0].id, "plain-openai");
         assert_eq!(remote[0].supports_function_calling, None);

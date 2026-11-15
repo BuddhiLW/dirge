@@ -16,7 +16,11 @@ pub enum CatalogIssue {
     /// A family rule names a provider with no preset.
     FamilyProviderMissing { index: usize, provider: String },
     /// A provider alias is already claimed by another preset.
-    DuplicateAlias { alias: String, owner: String, claimed_by: String },
+    DuplicateAlias {
+        alias: String,
+        owner: String,
+        claimed_by: String,
+    },
     /// A preset has no `provider_type`.
     MissingProviderType { preset: String },
 }
@@ -37,15 +41,28 @@ pub fn validate(doc: &CatalogDoc) -> Vec<CatalogIssue> {
     }
 
     // ---- presets: default_model, provider_type, alias uniqueness -----
-    let mut alias_owners: std::collections::HashMap<String, &str> = doc.providers.keys()
-        .map(|name| (name.to_ascii_lowercase(), name.as_str())).collect();
+    let mut alias_owners: std::collections::HashMap<String, &str> = doc
+        .providers
+        .keys()
+        .map(|name| (name.to_ascii_lowercase(), name.as_str()))
+        .collect();
 
     for (name, preset) in &doc.providers {
-        if preset.default_model.as_deref().is_none_or(|model| model.trim().is_empty()) {
-            issues.push(CatalogIssue::EmptyDefaultModel { preset: name.clone() });
+        if preset
+            .default_model
+            .as_deref()
+            .is_none_or(|model| model.trim().is_empty())
+        {
+            issues.push(CatalogIssue::EmptyDefaultModel {
+                preset: name.clone(),
+            });
         }
 
-        if preset.provider_type.as_deref().is_none_or(|kind| kind.trim().is_empty()) {
+        if preset
+            .provider_type
+            .as_deref()
+            .is_none_or(|kind| kind.trim().is_empty())
+        {
             issues.push(CatalogIssue::MissingProviderType {
                 preset: name.clone(),
             });
@@ -110,8 +127,14 @@ mod tests {
     #[test]
     fn unsupported_schema_is_caught() {
         for version in [0, SCHEMA_VERSION + 1] {
-            let doc = CatalogDoc { schema_version: version, ..Default::default() };
-            assert!(matches!(validate(&doc).as_slice(), [CatalogIssue::UnsupportedSchema { .. }]));
+            let doc = CatalogDoc {
+                schema_version: version,
+                ..Default::default()
+            };
+            assert!(matches!(
+                validate(&doc).as_slice(),
+                [CatalogIssue::UnsupportedSchema { .. }]
+            ));
         }
     }
 
@@ -120,13 +143,28 @@ mod tests {
         for value in [None, Some(""), Some("   ")] {
             let doc = CatalogDoc {
                 schema_version: SCHEMA_VERSION,
-                providers: [("x".into(), ProviderPreset {
-                    provider_type: value.map(str::to_string), default_model: value.map(str::to_string), ..Default::default()
-                })].into(), ..Default::default()
+                providers: [(
+                    "x".into(),
+                    ProviderPreset {
+                        provider_type: value.map(str::to_string),
+                        default_model: value.map(str::to_string),
+                        ..Default::default()
+                    },
+                )]
+                .into(),
+                ..Default::default()
             };
             let issues = validate(&doc);
-            assert!(issues.iter().any(|i| matches!(i, CatalogIssue::EmptyDefaultModel { .. })));
-            assert!(issues.iter().any(|i| matches!(i, CatalogIssue::MissingProviderType { .. })));
+            assert!(
+                issues
+                    .iter()
+                    .any(|i| matches!(i, CatalogIssue::EmptyDefaultModel { .. }))
+            );
+            assert!(
+                issues
+                    .iter()
+                    .any(|i| matches!(i, CatalogIssue::MissingProviderType { .. }))
+            );
         }
     }
 
@@ -134,22 +172,31 @@ mod tests {
     fn alias_cannot_claim_a_later_canonical_name() {
         let doc = CatalogDoc {
             schema_version: SCHEMA_VERSION,
-            providers: [("a".into(), ProviderPreset {
-                aliases: Some(vec!["Z".into()]), ..preset("a", "openai", "m")
-            }), ("z".into(), preset("z", "openai", "n"))].into(), ..Default::default()
+            providers: [
+                (
+                    "a".into(),
+                    ProviderPreset {
+                        aliases: Some(vec!["Z".into()]),
+                        ..preset("a", "openai", "m")
+                    },
+                ),
+                ("z".into(), preset("z", "openai", "n")),
+            ]
+            .into(),
+            ..Default::default()
         };
-        assert!(validate(&doc).iter().any(|i| matches!(i, CatalogIssue::DuplicateAlias { .. })));
+        assert!(
+            validate(&doc)
+                .iter()
+                .any(|i| matches!(i, CatalogIssue::DuplicateAlias { .. }))
+        );
     }
 
     #[test]
     fn valid_doc_passes() {
         let doc = CatalogDoc {
             schema_version: SCHEMA_VERSION,
-            providers: [(
-                "x".to_string(),
-                preset("x", "openai", "gpt-6.1-sol"),
-            )]
-            .into(),
+            providers: [("x".to_string(), preset("x", "openai", "gpt-6.1-sol"))].into(),
             ..Default::default()
         };
         assert!(validate(&doc).is_empty());
@@ -171,7 +218,11 @@ mod tests {
             ..Default::default()
         };
         let issues = validate(&doc);
-        assert!(issues.iter().any(|i| matches!(i, CatalogIssue::EmptyDefaultModel { .. })));
+        assert!(
+            issues
+                .iter()
+                .any(|i| matches!(i, CatalogIssue::EmptyDefaultModel { .. }))
+        );
     }
 
     #[test]
@@ -189,18 +240,18 @@ mod tests {
             ..Default::default()
         };
         let issues = validate(&doc);
-        assert!(issues.iter().any(|i| matches!(i, CatalogIssue::MissingProviderType { .. })));
+        assert!(
+            issues
+                .iter()
+                .any(|i| matches!(i, CatalogIssue::MissingProviderType { .. }))
+        );
     }
 
     #[test]
     fn family_provider_missing_is_caught() {
         let doc = CatalogDoc {
             schema_version: SCHEMA_VERSION,
-            providers: [(
-                "a".to_string(),
-                preset("a", "openai", "m"),
-            )]
-            .into(),
+            providers: [("a".to_string(), preset("a", "openai", "m"))].into(),
             families: vec![FamilyRule {
                 provider: "nonexistent".into(),
                 ..Default::default()
@@ -208,7 +259,11 @@ mod tests {
             ..Default::default()
         };
         let issues = validate(&doc);
-        assert!(issues.iter().any(|i| matches!(i, CatalogIssue::FamilyProviderMissing { .. })));
+        assert!(
+            issues
+                .iter()
+                .any(|i| matches!(i, CatalogIssue::FamilyProviderMissing { .. }))
+        );
     }
 
     #[test]
@@ -239,6 +294,10 @@ mod tests {
             ..Default::default()
         };
         let issues = validate(&doc);
-        assert!(issues.iter().any(|i| matches!(i, CatalogIssue::DuplicateAlias { .. })));
+        assert!(
+            issues
+                .iter()
+                .any(|i| matches!(i, CatalogIssue::DuplicateAlias { .. }))
+        );
     }
 }
