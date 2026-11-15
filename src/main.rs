@@ -575,7 +575,7 @@ async fn main() -> anyhow::Result<()> {
                 return Ok(());
             }
             cli::Command::Models { action } => {
-                return crate::cli_models::run_from_main(action);
+                return crate::cli_models::run_from_main(action).await;
             }
             cli::Command::Sandbox { .. } => {}
             #[cfg(feature = "mcp-server")]

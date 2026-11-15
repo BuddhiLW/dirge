@@ -8,15 +8,17 @@
 //! 3. [`source`]   — the [`CatalogSource`] port
 //! 4. [`adapters`] — [`EmbeddedSource`], [`FileSource`], [`OpenAiModelsSource`] (all IO)
 //! 5. [`registry`] — composition root: [`load_layered`], [`current`]
-//! 6. [`validate`] — pure document validation (zero issues ≡ passes CI)
-//! 7. [`listing`]  — [`ModelListing`] port and [`RemoteModel`] type
-//! 8. [`refresh`]  — pure mapping from listings to catalog entries
+//!
+//! Pure helpers alongside the query layer: [`validate`] gates complete documents,
+//! [`listing_json`] normalizes responses, and [`refresh`] maps model facts into
+//! user overlays. [`listing`] defines the [`ModelListing`] port and policy.
 
 // Call sites are wired in a follow-up; until then most items are unused.
 #![allow(dead_code, unused_imports)]
 
 pub mod adapters;
 pub mod listing;
+mod listing_json;
 pub mod model;
 pub mod query;
 pub mod refresh;

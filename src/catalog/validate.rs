@@ -1,16 +1,15 @@
-//! Pure validation of a [`CatalogDoc`] (layer 2). Mirrors the checks formerly
-//! in `scripts/catalog/validate_catalog.py`.
+//! Pure validation of a complete [`CatalogDoc`] (layer 2).
 //!
 //! [`validate`] returns a list of issues. An empty list means the document
 //! passes every check. Callers decide whether zero issues means pass, or
 //! whether some issues are only warnings.
 
-use super::model::CatalogDoc;
+use super::model::{CatalogDoc, SCHEMA_VERSION};
 
 /// One validation issue found in a [`CatalogDoc`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CatalogIssue {
-    /// `schema_version` is higher than what this build understands.
+    /// `schema_version` is not supported by this build.
     UnsupportedSchema { found: u32, supported: u32 },
     /// A preset's `default_model` is the empty string.
     EmptyDefaultModel { preset: String },
@@ -22,34 +21,31 @@ pub enum CatalogIssue {
     MissingProviderType { preset: String },
 }
 
-/// Validate `doc` against the rules that `scripts/catalog/validate_catalog.py`
-/// enforced. Does NOT check `schema_version` — the adapters' [`parse_doc`] already
-/// rejects an unsupported version at load time.
+/// Validate a complete catalog: schema support, preset defaults and behavior,
+/// unique provider names/aliases, and family references. Partial overlays are
+/// merged before validating; they need not repeat every preset field.
 pub fn validate(doc: &CatalogDoc) -> Vec<CatalogIssue> {
     let mut issues = Vec::new();
 
     // schema_version check (we also guard at load time, but validate is
     // meant to be the single gate).
-    if doc.schema_version > 1 {
+    if doc.schema_version != SCHEMA_VERSION {
         issues.push(CatalogIssue::UnsupportedSchema {
             found: doc.schema_version,
-            supported: 1,
+            supported: SCHEMA_VERSION,
         });
     }
 
     // ---- presets: default_model, provider_type, alias uniqueness -----
-    let mut alias_owners: std::collections::HashMap<String, &str> = std::collections::HashMap::new();
+    let mut alias_owners: std::collections::HashMap<String, &str> = doc.providers.keys()
+        .map(|name| (name.to_ascii_lowercase(), name.as_str())).collect();
 
     for (name, preset) in &doc.providers {
-        if let Some(ref m) = preset.default_model {
-            if m.is_empty() {
-                issues.push(CatalogIssue::EmptyDefaultModel {
-                    preset: name.clone(),
-                });
-            }
+        if preset.default_model.as_deref().is_none_or(|model| model.trim().is_empty()) {
+            issues.push(CatalogIssue::EmptyDefaultModel { preset: name.clone() });
         }
 
-        if preset.provider_type.as_deref().map_or(true, str::is_empty) {
+        if preset.provider_type.as_deref().is_none_or(|kind| kind.trim().is_empty()) {
             issues.push(CatalogIssue::MissingProviderType {
                 preset: name.clone(),
             });
@@ -70,11 +66,6 @@ pub fn validate(doc: &CatalogDoc) -> Vec<CatalogIssue> {
                 alias_owners.insert(key, name.as_str());
             }
         }
-        // Also register the canonical name so an alias that collides
-        // with another preset's canonical name is caught.
-        alias_owners
-            .entry(name.to_ascii_lowercase())
-            .or_insert(name.as_str());
     }
 
     // ---- families: provider names a real preset ---------------------
@@ -85,9 +76,6 @@ pub fn validate(doc: &CatalogDoc) -> Vec<CatalogIssue> {
                 provider: rule.provider.clone(),
             });
         }
-        // The Python validator also checks that a rule matches *something*
-        // (at least one `exact` or `prefix`), but we consider that a
-        // lint, not a hard error — a rule with neither is inert, not wrong.
     }
 
     issues
@@ -117,6 +105,40 @@ mod tests {
             issues.len(),
             issues
         );
+    }
+
+    #[test]
+    fn unsupported_schema_is_caught() {
+        for version in [0, SCHEMA_VERSION + 1] {
+            let doc = CatalogDoc { schema_version: version, ..Default::default() };
+            assert!(matches!(validate(&doc).as_slice(), [CatalogIssue::UnsupportedSchema { .. }]));
+        }
+    }
+
+    #[test]
+    fn missing_and_blank_defaults_and_types_are_caught() {
+        for value in [None, Some(""), Some("   ")] {
+            let doc = CatalogDoc {
+                schema_version: SCHEMA_VERSION,
+                providers: [("x".into(), ProviderPreset {
+                    provider_type: value.map(str::to_string), default_model: value.map(str::to_string), ..Default::default()
+                })].into(), ..Default::default()
+            };
+            let issues = validate(&doc);
+            assert!(issues.iter().any(|i| matches!(i, CatalogIssue::EmptyDefaultModel { .. })));
+            assert!(issues.iter().any(|i| matches!(i, CatalogIssue::MissingProviderType { .. })));
+        }
+    }
+
+    #[test]
+    fn alias_cannot_claim_a_later_canonical_name() {
+        let doc = CatalogDoc {
+            schema_version: SCHEMA_VERSION,
+            providers: [("a".into(), ProviderPreset {
+                aliases: Some(vec!["Z".into()]), ..preset("a", "openai", "m")
+            }), ("z".into(), preset("z", "openai", "n"))].into(), ..Default::default()
+        };
+        assert!(validate(&doc).iter().any(|i| matches!(i, CatalogIssue::DuplicateAlias { .. })));
     }
 
     #[test]
