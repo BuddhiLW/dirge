@@ -16,6 +16,7 @@ jobs: adding a host, bumping a default, refreshing a host's model list.
 - [Merge rules](#merge-rules)
 - [Adding an OpenAI-compatible host (Venice.ai)](#adding-an-openai-compatible-host-venice-ai)
 - [Bumping a default model](#bumping-a-default-model)
+- [Listing the merged catalog](#listing-the-merged-catalog)
 - [Refreshing a host's model list](#refreshing-a-hosts-model-list)
 - [Validating a catalog](#validating-a-catalog)
 
@@ -74,8 +75,9 @@ usually OpenAI's Chat Completions, needs only a preset.
 }
 ```
 
-Only `schema_version` is required. dirge ignores fields it does not know, so a
-newer catalog still loads in an older dirge.
+Only `schema_version` is required for an overlay. Unknown fields are ignored
+for forward compatibility; a schema version newer than this build supports
+is rejected.
 
 ### `providers.<name>`: provider presets
 
@@ -87,7 +89,7 @@ newer catalog still loads in an older dirge.
 | `api_key_env` | Environment variable that holds the API key. |
 | `auth` | Auth mode, as in `config.json` (e.g. `chatgpt` for the Codex OAuth preset). |
 | `default_model` | Model used when you name this provider but no model. |
-| `models_endpoint` | Path (relative to `base_url`) that lists the host's models; used by refresh tooling. |
+| `models_endpoint` | Listing URL for `dirge models refresh`: an absolute HTTPS URL, or a path appended to `base_url` (e.g. `/models`). This does not change the inference endpoint. |
 | `catalog_scoped` | `true` for hosts that serve many model families. While this provider is active, `/model <id>` keeps the current client instead of rerouting to the provider the id's family points at. Without it, `/model claude-opus-5-5` on Venice would jump to Anthropic. |
 
 `openai-codex` is the preset for an `openai` provider that signs in with
@@ -124,7 +126,7 @@ the tiered names.
 | `reasoning` | The model thinks before answering (it accepts reasoning/effort parameters). |
 | `fixed_sampling` | The model rejects sampling overrides. dirge omits `temperature` / `top_p` for it (Kimi K3.1). |
 | `reasoning_effort` | Effort levels the vendor documents, for reference. |
-| `source` | Free text noting where the facts came from. Informational. |
+| `source` | Provenance. Refresh writes `<provider> /models` and uses this marker to replace that provider's previously refreshed rows on the next refresh. Keep it unchanged on generated rows. |
 
 ## Overlay files
 
@@ -258,57 +260,93 @@ When a vendor ships a new flagship, the default is one field.
 A `model` you set in `config.json` or with `--model` is never replaced by a
 default bump.
 
-## Refreshing a host's model list
-
-Hosts add and retire models all the time. To regenerate the model facts from
-a host's `GET /models` answer:
+## Listing the merged catalog
 
 ```sh
-# 1. Save the host's model list
-curl -s -H "Authorization: Bearer $VENICE_API_KEY" \
-  https://api.venice.ai/api/v1/models > venice-models.json
-
-# 2. Preview the models map it produces
-python3 -I scripts/catalog/venice_models_to_catalog.py venice-models.json
-
-# 3. Merge it into a catalog: your overlay, or the built-in one
-python3 -I scripts/catalog/venice_models_to_catalog.py venice-models.json \
-  --exclude-ids-from src/llmtrim/data/model_context.json \
-  --merge-into src/catalog/data/catalog.json
+dirge models list             # providers and their default models
+dirge models list venice      # preset details, model ids, context, reasoning
+dirge models list venice-ai   # preset aliases work too
 ```
 
-The script uses only the Python standard library. It keeps only **text models
-that support function calling**, because dirge is an agent and a model that
-cannot call tools cannot drive it. Offline models are skipped. For each model
-it reads `model_spec.availableContextTokens` as `context` and
-`model_spec.capabilities.supportsReasoning` as `reasoning`.
+Listing is local: it reads the embedded catalog and both overlay layers, with
+no network request or API key required. A provider-specific view lists its
+model family; a `catalog_scoped` host shows the shared model table because it
+can serve several families. The table describes known facts, not a live
+availability guarantee. These commands do not load `config.json`, so they can
+also inspect the catalog when the runtime configuration is invalid.
 
-The merge only adds. A new id is added, and an id the catalog already has
-keeps every field it sets and only gains missing ones, so curated facts are
-never overwritten. Running it twice changes nothing. `--exclude-ids-from`
-skips ids another table already describes, so one host's serving limits do not
-override a model's own facts for every provider.
+## Refreshing a host's model list
 
-Other hosts' `/models` answers have other shapes. The script is written for
-Venice's `model_spec` block and is the template for other hosts.
+Refresh model facts with the Rust command, without Python or a hand-written
+HTTP request:
 
-A built-in `dirge models refresh` command is **planned**. It will fetch
-`{base_url}{models_endpoint}` for a preset and write the result into your
-overlay, replacing steps 1 to 3.
+```sh
+# VENICE_API_KEY must already be set in your environment.
+dirge models refresh venice
+dirge models list venice
+
+# These presets have absolute HTTPS listing URLs.
+dirge models refresh openrouter   # OPENROUTER_API_KEY
+dirge models refresh openai       # OPENAI_API_KEY
+```
+
+Refresh resolves the preset (including aliases) from the merged catalog and
+reads the key from its `api_key_env`. It requires a non-empty
+`models_endpoint`: either an absolute HTTPS URL, or a path relative to the
+preset's `base_url`. For example, Venice's `/models` is appended to
+`https://api.venice.ai/api/v1`. Providers with no resolvable listing URL fail
+with a clear error; dirge never guesses another provider's host. Refresh uses
+API-key authentication, not a stored OAuth login or `config.json` credentials.
+
+The listing adapter accepts OpenAI-style `data` arrays and normalizes the
+Venice and OpenRouter extensions:
+
+- Venice: `model_spec.availableContextTokens`, `maxCompletionTokens`, and
+  `capabilities.supportsFunctionCalling` / `supportsReasoning`.
+- OpenRouter: `context_length`, `top_provider.max_completion_tokens`, and the
+  `tools` / `reasoning` entries in `supported_parameters`.
+
+Only online **text models explicitly known to support function calling** are
+kept. A minimal OpenAI listing may not supply capabilities or context limits;
+those facts cannot be inferred, so models without tool-capability information
+are filtered out. Refresh does not change a provider's default model.
+
+The result is written atomically (sibling temporary file, then rename) to
+`$XDG_CONFIG_HOME/dirge/catalog.json`, creating the directory if necessary.
+Refresh loads that existing user overlay and replaces only model rows marked
+`source: "<provider> /models"` for the refreshed provider. Other providers'
+rows, presets, aliases, family rules, and unrelated manual model facts remain.
+A malformed existing overlay aborts refresh instead of being overwritten.
+Model ids are global keys: if two hosts report the same id, the newest refresh
+supplies its facts. Repeating the same refresh is idempotent.
+
+Refresh never edits the embedded catalog or the file named by `$DIRGE_CATALOG`.
+That latter overlay still takes precedence, so it can override refreshed
+facts. Restart a running session to load newly written catalog data. To ship a
+release update, review the generated facts and deliberately edit
+`src/catalog/data/catalog.json`, then run the Rust validator gate below.
 
 ## Validating a catalog
 
-```sh
-# the built-in catalog
-python3 -I scripts/catalog/validate_catalog.py src/catalog/data/catalog.json
+The pure Rust validator is `catalog::validate(&CatalogDoc) -> Vec<CatalogIssue>`
+in `src/catalog/validate.rs`. Zero issues means the complete document passes.
+The embedded catalog is checked by a binary unit test, so bad data fails CI:
 
-# an overlay, checked against the built-in document it is merged over
-python3 -I scripts/catalog/validate_catalog.py ~/.config/dirge/catalog.json \
-  --base src/catalog/data/catalog.json
+```sh
+cargo test --bin dirge catalog::validate::tests::embedded_catalog_has_zero_issues
+cargo test --bin dirge catalog
+cargo test --bin dirge cli_models
+cargo check --all-targets
 ```
 
-The validator checks that `schema_version` is 1, that every `default_model`
-is a catalog model or an id dirge already knows, that family rules and alias
-maps name existing presets, that no provider alias is declared twice, and
-that numbers and flags have the right types. It exits non-zero on any
-problem.
+Validation checks the supported schema version, non-empty preset defaults,
+non-empty `provider_type`, family rules naming existing presets, and unique
+case-insensitive provider aliases (including canonical-name collisions).
+Serde checks JSON field types at the parsing boundary. Partial user overlays
+need not repeat complete presets: merge them with the built-in document before
+calling the validator. There is no separate `models validate` CLI command.
+
+The mapping, URL resolution, overlay replacement, atomic writes, and CLI
+parsing all have binary unit tests. Listing fixtures are compiled with
+`include_str!` from `tests/fixtures/catalog/`, so these tests need no network
+or credentials. The former Python catalog scripts have been removed.
