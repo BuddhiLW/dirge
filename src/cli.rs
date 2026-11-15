@@ -345,6 +345,11 @@ pub enum Command {
         #[command(subcommand)]
         action: VigilAction,
     },
+    /// List and refresh provider model catalogs.
+    Models {
+        #[command(subcommand)]
+        action: crate::cli_models::ModelsAction,
+    },
 }
 
 /// Vigil management subcommands.
