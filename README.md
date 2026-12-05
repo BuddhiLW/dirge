@@ -272,6 +272,12 @@ dirge --provider cheaperinference  # defaults to gpt-5.4-mini
 # Venice.ai serves many model families behind one OpenAI-compatible endpoint
 export VENICE_API_KEY="..."
 dirge --provider venice    # defaults to kimi-k3-1-pro; see docs/models.md
+# UberLLM is an OpenAI-compatible gateway; model ids are vendor/model
+export UBERLLM_API_KEY="..."
+dirge --provider uberllm   # defaults to deepseek/deepseek-v4-flash
+# Standard Compute is an OpenAI-compatible gateway; `StandardCompute` routes each request
+export STANDARDCOMPUTE_API_KEY="..."
+dirge --provider standardcompute  # defaults to StandardCompute
 
 # Verbose mode — debug-level dirge logs + warn-level plugin hook errors
 dirge --verbose
@@ -380,7 +386,7 @@ thereafter.)
 
 OpenRouter (default), OpenAI, Anthropic, Gemini, DeepSeek, GLM (ZhipuAI),
 Cerebras, OpenCode, Kimi Code (Moonshot), Requesty, Opper, Cheaper Inference,
-Venice.ai, Ollama, and any custom OpenAI-compatible endpoint,
+Venice.ai, UberLLM, Standard Compute, Ollama, and any custom OpenAI-compatible endpoint,
 including GitHub Copilot, which needs no dedicated provider type (see
 [docs/config.md](docs/config.md#github-copilot) for the recipe).
 
@@ -473,7 +479,7 @@ entirely unless you name one. Each value is an **alias** into `providers`.
 
 **Provider aliases.** Each `providers` entry is keyed by an alias you choose.
 `provider_type` is the actual backend (`openai`, `anthropic`, `cerebras`,
-`deepseek`, `gemini`, `glm`, `ollama`, `opencode`, `openrouter`, `requesty`, `opper`, `cheaperinference`, or `custom`).
+`deepseek`, `gemini`, `glm`, `ollama`, `opencode`, `openrouter`, `requesty`, `opper`, `cheaperinference`, `uberllm`, `standardcompute`, or `custom`).
 It **defaults to the alias** when omitted, which
 is why `"deepseek": { "model": "…" }` needs no `provider_type` but the second
 DeepSeek route must spell it out as a distinct alias (`deepseek-flash`). Point an

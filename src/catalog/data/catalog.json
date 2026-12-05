@@ -102,6 +102,18 @@
       "api_key_env": "CHEAPER_INFERENCE_API_KEY",
       "default_model": "gpt-5.4-mini"
     },
+    "uberllm": {
+      "provider_type": "openai",
+      "base_url": "https://api.uberllm.dev/v1",
+      "api_key_env": "UBERLLM_API_KEY",
+      "default_model": "deepseek/deepseek-v4-flash"
+    },
+    "standardcompute": {
+      "provider_type": "openai",
+      "base_url": "https://api.stdcmpt.com/v1",
+      "api_key_env": "STANDARDCOMPUTE_API_KEY",
+      "default_model": "StandardCompute"
+    },
     "custom": {
       "provider_type": "custom",
       "api_key_env": "CUSTOM_API_KEY",
